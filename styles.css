@@ -280,7 +280,7 @@ HERO
     hidden;
 
   background-image:
-    url("images/bandstand-band-bg.jpg");
+    url("images/bandstand-band-bg.webp");
 
   background-size:
     cover;
@@ -727,7 +727,7 @@ SPLIT SECTIONS
     hidden;
 
   background-image:
-    url("images/bandstand-band-bg.jpg");
+    url("images/bandstand-band-bg.webp");
 
   background-size:
     cover;
@@ -1131,7 +1131,7 @@ IMAGE BREAK
     flex-end;
 
   background-image:
-    url("images/bandstand-band-bg.jpg");
+    url("images/bandstand-band-bg.webp");
 
   background-size:
     cover;
