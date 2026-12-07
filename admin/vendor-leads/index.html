@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Private Vendor Leads | BandStand Media</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080808;color:#f5f2e9;font-family:Inter,Arial,sans-serif}.shell{max-width:1240px;margin:auto;padding:32px 22px 70px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:1px solid #6c562e;padding-bottom:20px}.brand{font-weight:900;letter-spacing:.12em}.brand span,.gold{color:#d4af37}.kicker{color:#d4af37;font-size:12px;letter-spacing:.18em;font-weight:800;text-transform:uppercase}h1{font-size:clamp(32px,5vw,52px);margin:12px 0}.muted{color:#aaa;line-height:1.6}.panel,.stat,.lead{background:#111;border:1px solid #332b1c;border-radius:12px;padding:18px}.panel{max-width:620px;margin:65px auto;padding:32px}.btn{background:#d4af37;color:#090909;border:0;border-radius:6px;padding:11px 16px;font-weight:800;cursor:pointer}.btn.alt{background:#1b1b1b;color:#e5c66e;border:1px solid #80652f}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:28px 0}.stat strong{display:block;font-size:30px;color:#e0bc61}.stat span,.meta{color:#aaa;font-size:13px}.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.toolbar input,.toolbar select,.lead select{background:#101010;color:#fff;border:1px solid #65512e;border-radius:6px;padding:11px;min-width:180px}.list{display:grid;gap:12px}.lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px}.lead h3{margin:8px 0;font-size:19px}.meta{line-height:1.9}.actions{display:flex;flex-direction:column;gap:9px;min-width:180px}.pill{display:inline-block;border:1px solid #80652f;color:#e2c16c;border-radius:30px;padding:4px 9px;font-size:11px;font-weight:700}#notice{min-height:24px;color:#e2c16c}.empty{padding:30px;text-align:center;color:#aaa}@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lead{grid-template-columns:1fr}.actions{min-width:0}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main class="shell">
+<header class="top"><div class="brand">BANDSTAND <span>MEDIA</span><div class="kicker">Private administration</div></div><button class="btn alt" id="signOut" hidden>Sign out</button></header>
+<section id="login" class="panel"><p class="kicker">Restricted administrator access</p><h1>Vendor Leads</h1><p class="muted">This workspace is restricted to the authorized BandStand Media administrator. Public account creation is disabled.</p><p class="muted" id="authMessage">Checking secure sign-in configuration…</p><button class="btn" id="signIn" hidden>Sign in with administrator email</button></section>
+<section id="dashboard" hidden><p class="kicker">Business partnerships · Vendor operations</p><h1>Vendor Leads</h1><p class="muted">Private lead management for food vendors and general business inquiries.</p>
+<div class="stats"><div class="stat"><strong id="total">0</strong><span>Total leads</span></div><div class="stat"><strong id="food">0</strong><span>Food vendors</span></div><div class="stat"><strong id="general">0</strong><span>General vendors</span></div><div class="stat"><strong id="new">0</strong><span>New leads</span></div></div>
+<div class="toolbar"><input id="search" type="search" placeholder="Search business, email or location"><select id="type"><option value="all">All lead types</option><option>Food Vendor</option><option>General Vendor</option></select><select id="status"><option value="all">All statuses</option><option>New</option><option>Contacted</option><option>Pending Approval</option><option>Approved</option><option>Declined</option></select><button class="btn alt" id="refresh">Refresh</button><button class="btn" id="export">Export CSV</button></div>
+<p id="notice" role="status" aria-live="polite"></p><div id="leads" class="list"><div class="empty">Loading vendor leads…</div></div></section>
+</main>
+<script src="./auth-config.js"></script>
+<script>
+(function(){
+"use strict";
+var API="https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com",ALLOWED="fansb2270@gmail.com",cfg=window.BANDSTAND_ADMIN_AUTH||{},token="",rows=[];
+function el(id){return document.getElementById(id)}
+function b64(bytes){return btoa(String.fromCharCode.apply(null,new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function claims(jwt){try{return JSON.parse(atob(jwt.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")))}catch(e){return null}}
+function note(s){el("notice").textContent=s}
+function clean(){token="";rows=[];el("dashboard").hidden=true;el("signOut").hidden=true;el("login").hidden=false}
+function authUrl(){
+var verifier=b64(crypto.getRandomValues(new Uint8Array(32)));
+sessionStorage.setItem("bs_admin_verifier",verifier);
+return crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)).then(function(hash){
+var state=b64(crypto.getRandomValues(new Uint8Array(24)));sessionStorage.setItem("bs_admin_state",state);
+var u=new URL("/oauth2/authorize",cfg.domain);
+u.search=new URLSearchParams({client_id:cfg.clientId,response_type:"code",scope:"openid email",redirect_uri:cfg.redirectUri,code_challenge_method:"S256",code_challenge:b64(hash),state:state}).toString();return u.toString();
+});
+}
+function api(path,opts){
+opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{Authorization:"Bearer "+token,"Content-Type":"application/json"});
+return fetch(API+path,opts).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.message||"Request failed");return d})});
+}
+function render(){
+var q=el("search").value.toLowerCase(),t=el("type").value,s=el("status").value;
+el("total").textContent=rows.length;el("food").textContent=rows.filter(x=>x.leadType==="Food Vendor").length;el("general").textContent=rows.filter(x=>x.leadType==="General Vendor").length;el("new").textContent=rows.filter(x=>(x.leadStatus||"New")==="New").length;
+var shown=rows.filter(function(x){var hay=[x.businessName,x.contactName,x.contactEmail,x.email,x.city,x.state,x.businessType].join(" ").toLowerCase();return (!q||hay.includes(q))&&(t==="all"||x.leadType===t)&&(s==="all"||(x.leadStatus||"New")===s)});
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+el("leads").innerHTML=shown.length?shown.map(function(x){
+var key=esc(x.email),name=esc(x.businessName||x.contactEmail||x.email),details=[x.contactName,x.contactEmail,x.phone,[x.city,x.state].filter(Boolean).join(", "),x.businessType,(x.eventsInterestedIn||[]).join(", "),x.menuDescription,x.setupNotes,x.website].filter(Boolean).map(esc).join(" · "),status=x.leadStatus||"New";
+return '<article class="lead"><div><span class="pill">'+esc(x.leadType)+'</span><h3>'+name+'</h3><div class="meta">'+details+'</div><div class="meta">Submitted: '+(x.createdAt?new Date(Number(x.createdAt)*1000).toLocaleString():"—")+'</div></div><div class="actions"><label class="meta">Lead status<select data-key="'+key+'" class="leadStatus">'+["New","Contacted","Pending Approval","Approved","Declined"].map(function(v){return '<option'+(v===status?" selected":"")+'>'+v+'</option>'}).join("")+'</select></label></div></article>';
+}).join(""):'<div class="panel empty">No vendor leads match these filters.</div>';
+document.querySelectorAll(".leadStatus").forEach(function(sel){sel.addEventListener("change",function(){var prior=rows.find(x=>x.email===sel.dataset.key).leadStatus||"New";sel.disabled=true;api("/admin/vendor-leads",{method:"PATCH",body:JSON.stringify({email:sel.dataset.key,leadStatus:sel.value})}).then(function(){var item=rows.find(x=>x.email===sel.dataset.key);item.leadStatus=sel.value;note("Lead status updated.");render()}).catch(function(e){sel.value=prior;note(e.message)}).finally(function(){sel.disabled=false})})});
+}
+function load(){note("Loading vendor records…");api("/admin/vendor-leads").then(function(data){rows=data;render();note(rows.length+" vendor records loaded.")}).catch(function(e){note(e.message)})}
+function exportCsv(){var cols=["leadType","businessName","contactName","contactEmail","phone","city","state","businessType","eventsInterestedIn","menuDescription","setupNotes","website","leadStatus","createdAt"];function cell(v){return '"'+String(Array.isArray(v)?v.join("; "):v==null?"":v).replace(/"/g,'""')+'"'}var csv=[cols.join(","),...rows.map(x=>cols.map(c=>cell(x[c])).join(","))].join("\r\n"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="bandstand-vendor-leads.csv";a.click();URL.revokeObjectURL(url)}
+function login(code,state){
+if(state!==sessionStorage.getItem("bs_admin_state"))throw Error("Sign-in state validation failed.");
+var body=new URLSearchParams({grant_type:"authorization_code",client_id:cfg.clientId,code:code,redirect_uri:cfg.redirectUri,code_verifier:sessionStorage.getItem("bs_admin_verifier")});
+return fetch(cfg.domain+"/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body}).then(function(r){if(!r.ok)throw Error("Administrator sign-in failed.");return r.json()}).then(function(t){var c=claims(t.id_token);if(!c||String(c.email||"").toLowerCase()!==ALLOWED||c.email_verified!==true)throw Error("This email is not authorized.");token=t.id_token;sessionStorage.removeItem("bs_admin_state");sessionStorage.removeItem("bs_admin_verifier");history.replaceState({},"",cfg.redirectUri);el("login").hidden=true;el("dashboard").hidden=false;el("signOut").hidden=false;load()});
+}
+el("signIn").addEventListener("click",function(){authUrl().then(function(u){location.href=u}).catch(function(e){el("authMessage").textContent=e.message})});
+el("signOut").addEventListener("click",function(){clean();if(cfg.domain){var u=new URL("/logout",cfg.domain);u.search=new URLSearchParams({client_id:cfg.clientId,logout_uri:cfg.logoutUri}).toString();location.href=u.toString()}});
+el("refresh").addEventListener("click",load);el("export").addEventListener("click",exportCsv);["search","type","status"].forEach(function(id){el(id).addEventListener("input",render)});
+if(!cfg.domain||!cfg.clientId){el("authMessage").textContent="Secure administrator sign-in is not configured yet. No vendor records are exposed.";return}
+el("authMessage").textContent="Only "+ALLOWED+" is authorized. Public account creation is disabled.";el("signIn").hidden=false;
+var p=new URLSearchParams(location.search);if(p.get("code"))login(p.get("code"),p.get("state")).catch(function(e){el("authMessage").textContent=e.message;history.replaceState({},"",cfg.redirectUri)});
+})();
+</script></body></html>
