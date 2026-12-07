@@ -36,6 +36,8 @@
     rel="stylesheet"
     href="styles.css?v=20261207-2"
   >
+  <link rel="preload" as="image" href="images/bandstand-band-bg.jpg" fetchpriority="high">
+  <link rel="preload" as="image" href="images/bandstand-media-logo.png" fetchpriority="high">
   <link rel="canonical" href="https://bandstandmedia.org/">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
@@ -171,7 +173,7 @@
       src="images/bandstand-media-logo.png"
       alt="BandStand Media"
       class="hero-logo"
-    >
+     fetchpriority="high" decoding="async">
 
 
     <p class="eyebrow">
@@ -660,7 +662,7 @@ document.getElementById("vendorSignupForm").addEventListener("submit",async func
         src="images/bandstand-media-logo.png"
         alt="BandStand Media"
         class="tv-logo"
-      >
+       loading="lazy" decoding="async">
 
       <div class="tv-divider"></div>
 
@@ -1227,7 +1229,7 @@ document.getElementById("vendorSignupForm").addEventListener("submit",async func
       src="images/bandstand-media-logo.png"
       alt="BandStand Media"
       class="signup-logo"
-    >
+     loading="lazy" decoding="async">
 
 
     <p class="signup-eyebrow">
@@ -1356,7 +1358,7 @@ document.getElementById("vendorSignupForm").addEventListener("submit",async func
       src="images/bandstand-media-logo.png"
       alt="BandStand Media"
       class="footer-logo"
-    >
+     loading="lazy" decoding="async">
 
   </div>
 
@@ -1979,7 +1981,7 @@ document.getElementById("vendorSignupForm").addEventListener("submit",async func
   </div>
 </section>
 
-  <script src="script.js?v=20261121-4"></script>
+  <script src="script.js?v=20261207-5" defer></script>
 </body>
 
 </html>
