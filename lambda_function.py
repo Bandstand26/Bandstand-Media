@@ -125,20 +125,26 @@ def admin_email_from_event(event):
 
 
 def admin_vendor_records():
-    result = table.scan(Limit=500)
     records = []
-    for item in result.get("Items", []):
-        record_type = item.get("recordType")
-        source = item.get("source")
-        if record_type == "food_vendor_inquiry" or (
-            record_type is None and source == "BandStand Media website"
-        ):
-            item["leadType"] = (
-                "Food Vendor" if record_type == "food_vendor_inquiry"
-                else "General Vendor"
-            )
-            item["leadStatus"] = item.get("leadStatus", "New")
-            records.append(item)
+    scan_kwargs = {"Limit": 250}
+    while True:
+        result = table.scan(**scan_kwargs)
+        for item in result.get("Items", []):
+            record_type = item.get("recordType")
+            source = item.get("source")
+            if record_type == "food_vendor_inquiry" or (
+                record_type is None and source == "BandStand Media website"
+            ):
+                item["leadType"] = (
+                    "Food Vendor" if record_type == "food_vendor_inquiry"
+                    else "General Vendor"
+                )
+                item["leadStatus"] = item.get("leadStatus", "New")
+                records.append(item)
+        last_key = result.get("LastEvaluatedKey")
+        if not last_key:
+            break
+        scan_kwargs["ExclusiveStartKey"] = last_key
     records.sort(key=lambda item: int(item.get("createdAt", 0)), reverse=True)
     return records
 
