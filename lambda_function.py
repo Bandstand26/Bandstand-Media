@@ -110,34 +110,162 @@ def save_food_vendor_inquiry(body):
     )
 
 
+def admin_email_from_event(event):
+    claims = (
+        event.get("requestContext", {})
+        .get("authorizer", {})
+        .get("jwt", {})
+        .get("claims", {})
+    )
+    email = str(claims.get("email", "")).strip().lower()
+    verified = str(claims.get("email_verified", "")).lower() == "true"
+    if email != "fansb2270@gmail.com" or not verified:
+        return None
+    return email
+
+
+def admin_vendor_records():
+    records = []
+    scan_kwargs = {"Limit": 250}
+    while True:
+        result = table.scan(**scan_kwargs)
+        for item in result.get("Items", []):
+            record_type = item.get("recordType")
+            source = item.get("source")
+            if record_type == "food_vendor_inquiry" or (
+                record_type is None and source == "BandStand Media website"
+            ):
+                item["leadType"] = (
+                    "Food Vendor" if record_type == "food_vendor_inquiry"
+                    else "General Vendor"
+                )
+                item["leadStatus"] = item.get("leadStatus", "New")
+                records.append(item)
+        last_key = result.get("LastEvaluatedKey")
+        if not last_key:
+            break
+        scan_kwargs["ExclusiveStartKey"] = last_key
+    records.sort(key=lambda item: int(item.get("createdAt", 0)), reverse=True)
+    return records
+
+
+def update_admin_vendor_status(body):
+    key = str(body.get("email", "")).strip()
+    status = str(body.get("leadStatus", "")).strip()
+    allowed_statuses = {"New", "Contacted", "Pending Approval", "Approved", "Declined"}
+    if not key or len(key) > 320:
+        raise ValueError("A valid lead key is required.")
+    if status not in allowed_statuses:
+        raise ValueError("Select a valid lead status.")
+    table.update_item(
+        Key={"email": key},
+        UpdateExpression="SET leadStatus = :status, leadStatusUpdatedAt = :updated",
+        ConditionExpression=(
+            "attribute_exists(email) AND "
+            "(recordType = :food OR #src = :general)"
+        ),
+        ExpressionAttributeNames={"#src": "source"},
+        ExpressionAttributeValues={
+            ":status": status,
+            ":updated": int(time.time()),
+            ":food": "food_vendor_inquiry",
+            ":general": "BandStand Media website",
+        },
+    )
+
+
 def lambda_handler(event, context):
     method = event.get("requestContext", {}).get("http", {}).get("method", "")
+    route_key = event.get("routeKey", "")
+    headers = {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "https://bandstandmedia.org",
+        "Access-Control-Allow-Methods": "GET,PATCH,POST,OPTIONS",
+        "Access-Control-Allow-Headers": "content-type,authorization",
+        "Vary": "Origin",
+    }
 
     if method == "OPTIONS":
+        headers["Access-Control-Allow-Origin"] = "*"
+        return {"statusCode": 204, "headers": headers, "body": ""}
+
+    if route_key in {"GET /admin/vendor-leads", "PATCH /admin/vendor-leads"}:
+        if not admin_email_from_event(event):
+            return {
+                "statusCode": 403,
+                "headers": headers,
+                "body": json.dumps({"message": "Administrator access required."}),
+            }
+        try:
+            if method == "GET":
+                return {
+                    "statusCode": 200,
+                    "headers": headers,
+                    "body": json.dumps(admin_vendor_records()),
+                }
+            body = json.loads(event.get("body") or "{}")
+            if not isinstance(body, dict):
+                return {
+                    "statusCode": 400,
+                    "headers": headers,
+                    "body": json.dumps({"message": "Invalid request."}),
+                }
+            update_admin_vendor_status(body)
+            return {
+                "statusCode": 200,
+                "headers": headers,
+                "body": json.dumps({"message": "Lead status updated."}),
+            }
+        except ValueError as error:
+            return {
+                "statusCode": 400,
+                "headers": headers,
+                "body": json.dumps({"message": str(error)}),
+            }
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+                return {
+                    "statusCode": 404,
+                    "headers": headers,
+                    "body": json.dumps({"message": "Vendor lead not found."}),
+                }
+            print("Admin vendor lead error:", error)
+            return {
+                "statusCode": 500,
+                "headers": headers,
+                "body": json.dumps({"message": "Unable to process vendor leads."}),
+            }
+
+    if method != "POST":
         return {
-            "statusCode": 204,
-            "headers": {
-                "Access-Control-Allow-Origin": "*",
-                "Access-Control-Allow-Methods": "POST,OPTIONS",
-                "Access-Control-Allow-Headers": "content-type",
-            },
-            "body": "",
+            "statusCode": 405,
+            "headers": headers,
+            "body": json.dumps({"message": "Method not allowed."}),
         }
 
+    headers["Access-Control-Allow-Origin"] = "*"
     try:
         body = json.loads(event.get("body") or "{}")
         if not isinstance(body, dict):
-            return response(400, "Invalid request.")
-
+            return {
+                "statusCode": 400,
+                "headers": headers,
+                "body": json.dumps({"message": "Invalid request."}),
+            }
         if body.get("type") == "food_vendor_inquiry":
             save_food_vendor_inquiry(body)
-            return response(201, "Thank you. Your food vendor inquiry has been received.")
-
-        # Preserve the existing email-only vendor interest signup behavior.
+            return {
+                "statusCode": 201,
+                "headers": headers,
+                "body": json.dumps({"message": "Thank you. Your food vendor inquiry has been received."}),
+            }
         email = str(body.get("email", "")).strip().lower()
         if not EMAIL_REGEX.match(email):
-            return response(400, "Please enter a valid email address.")
-
+            return {
+                "statusCode": 400,
+                "headers": headers,
+                "body": json.dumps({"message": "Please enter a valid email address."}),
+            }
         table.put_item(
             Item={
                 "email": email,
@@ -146,14 +274,33 @@ def lambda_handler(event, context):
             },
             ConditionExpression="attribute_not_exists(email)",
         )
-        return response(201, "You're on the BandStand Media list!")
-
+        return {
+            "statusCode": 201,
+            "headers": headers,
+            "body": json.dumps({"message": "You're on the BandStand Media list!"}),
+        }
     except ValueError as error:
-        return response(400, str(error))
+        return {
+            "statusCode": 400,
+            "headers": headers,
+            "body": json.dumps({"message": str(error)}),
+        }
     except ClientError as error:
         if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
-            return response(200, "You're already on the BandStand Media list!")
+            return {
+                "statusCode": 200,
+                "headers": headers,
+                "body": json.dumps({"message": "You're already on the BandStand Media list!"}),
+            }
         print("Vendor inquiry storage error:", error)
-        return response(500, "Unable to save your inquiry right now.")
+        return {
+            "statusCode": 500,
+            "headers": headers,
+            "body": json.dumps({"message": "Unable to save your inquiry right now."}),
+        }
     except (json.JSONDecodeError, TypeError):
-        return response(400, "Invalid request.")
+        return {
+            "statusCode": 400,
+            "headers": headers,
+            "body": json.dumps({"message": "Invalid request."}),
+        }
