@@ -34,7 +34,7 @@
 <header><nav class="shell" aria-label="Main navigation"><a class="brand" href="/"><img src="/images/bandstand-media-logo.png" alt="BandStand Media logo">BANDSTAND MEDIA</a><a href="/vendors/">All vendor opportunities</a></nav></header>
 <nav class="shell seo-breadcrumb" aria-label="Breadcrumb" style="display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;padding:12px 0;font-size:.85rem"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/vendors/">Vendor Opportunities</a><span aria-hidden="true">/</span><span aria-current="page">Food Vendors</span></nav>
 <main>
-<section class="hero"><div class="shell hero-grid"><div><p class="eyebrow">BandStand Media · Food Vendor Opportunities</p><h1>Bring your flavor to the marching arts.</h1><p class="lead">Put your food business in front of bands, students, families, alumni and fans at marching band events. Explore upcoming opportunities and let us know where you would like to vend.</p><a class="cta" href="/vendors/#register">Register your food business</a></div><img src="/images/bandstand-media-logo.png" alt="BandStand Media" aria-hidden="true"></div></section>
+<section class="hero"><div class="shell hero-grid"><div><p class="eyebrow">BandStand Media · Food Vendor Opportunities</p><h1>Bring your flavor to the marching arts.</h1><p class="lead">Put your food business in front of bands, students, families, alumni and fans at marching band events. Explore upcoming opportunities and let us know where you would like to vend.</p><a class="cta" href="#food-vendor-inquiry">Register your food business</a></div><img src="/images/bandstand-media-logo.png" alt="BandStand Media" aria-hidden="true"></div></section>
 <section class="section shell">
 <div class="food-highlight"><p class="eyebrow">Straightforward vendor terms</p><h2>Pay for your space. Keep what you sell.</h2><div class="food-grid"><div><p class="eyebrow">01 / Event fee</p><h3>Every event has a vendor-space fee.</h3><p>The fee secures your designated vendor space for that event. The amount and payment deadline will be provided with the event opportunity before you confirm.</p></div><div><p class="eyebrow">02 / Your sales</p><h3>Keep 100% of your event sales.</h3><p>Food vendors keep all sales revenue they earn during the event. BandStand Media does not take a percentage or commission from your event sales.</p></div><div><p class="eyebrow">03 / Your business</p><h3>Run your operation your way.</h3><p>You set your menu and prices, subject to event rules, site requirements, applicable permits and health and safety regulations.</p></div></div></div>
 <p class="food-note">The vendor-space fee is separate from your sales. Vendors remain responsible for their own inventory, staffing, equipment, permits, taxes, payment-processing charges and operating expenses. Event-specific terms will be provided before a space is confirmed.</p>
@@ -50,6 +50,81 @@
 <article class="food-card"><h3>3. Confirm your space</h3><p>Accept the event-specific terms and complete the required vendor-space fee process. Your space is confirmed only after acceptance and confirmation.</p></article>
 </div><p class="food-note">Submitting an interest form does not reserve a space or guarantee selection. Availability, capacity, vendor mix and event requirements vary by event.</p></section>
 <section class="section shell"><p class="eyebrow">Before you apply</p><h2>Be ready to provide the details organizers need.</h2><ul><li>Business name and primary contact information.</li><li>Type of food or beverages offered and a sample menu.</li><li>Whether you operate a food truck, trailer, tent or other setup.</li><li>Relevant food-service permits, licenses and insurance documentation, as required for the event and location.</li><li>Power, water, space and equipment needs.</li><li>Any event-specific health, fire, safety or site requirements.</li></ul></section>
+<section class="section shell" id="food-vendor-inquiry" aria-labelledby="food-inquiry-heading">
+<p class="eyebrow">Food vendor interest form</p>
+<h2 id="food-inquiry-heading">Tell us about your food business.</h2>
+<p>Share a few details so BandStand Media can contact you when relevant event opportunities become available. This is an interest inquiry, not a booth reservation.</p>
+<form id="foodVendorInquiryForm" class="food-inquiry-form">
+<div class="food-form-grid">
+<div class="food-field"><label for="foodBusinessName">Business name *</label><input id="foodBusinessName" name="businessName" type="text" maxlength="120" autocomplete="organization" required></div>
+<div class="food-field"><label for="foodContactName">Contact name *</label><input id="foodContactName" name="contactName" type="text" maxlength="100" autocomplete="name" required></div>
+<div class="food-field"><label for="foodContactEmail">Business contact email *</label><input id="foodContactEmail" name="email" type="email" maxlength="254" autocomplete="email" required></div>
+<div class="food-field"><label for="foodPhone">Phone number</label><input id="foodPhone" name="phone" type="tel" maxlength="30" autocomplete="tel"></div>
+<div class="food-field"><label for="foodCity">Business city *</label><input id="foodCity" name="city" type="text" maxlength="80" autocomplete="address-level2" required></div>
+<div class="food-field"><label for="foodState">State *</label><input id="foodState" name="state" type="text" maxlength="40" autocomplete="address-level1" required></div>
+<div class="food-field"><label for="foodBusinessType">Type of food business *</label><select id="foodBusinessType" name="businessType" required><option value="">Select one</option><option value="Food truck">Food truck</option><option value="Food trailer">Food trailer</option><option value="Restaurant">Restaurant</option><option value="Caterer">Caterer</option><option value="Tent or booth vendor">Tent or booth vendor</option><option value="Dessert or specialty food">Dessert or specialty food</option><option value="Beverage vendor">Beverage vendor</option><option value="Other">Other</option></select></div>
+<div class="food-field"><label for="foodWebsite">Website or social media link</label><input id="foodWebsite" name="website" type="url" maxlength="300" placeholder="https://"></div>
+</div>
+<fieldset class="food-event-options"><legend>What events interest you?</legend>
+<label><input type="checkbox" name="eventsInterestedIn" value="Battle of the Bands"> Battle of the Bands</label>
+<label><input type="checkbox" name="eventsInterestedIn" value="College fairs"> College fairs</label>
+<label><input type="checkbox" name="eventsInterestedIn" value="High school band events"> High school band events</label>
+<label><input type="checkbox" name="eventsInterestedIn" value="College band events"> College band events</label>
+<label><input type="checkbox" name="eventsInterestedIn" value="Other marching arts events"> Other marching arts events</label>
+</fieldset>
+<div class="food-field"><label for="foodMenu">What food or beverages do you offer?</label><textarea id="foodMenu" name="menuDescription" rows="3" maxlength="1200" placeholder="Briefly describe your menu or specialty items."></textarea></div>
+<div class="food-field"><label for="foodSetup">Setup, power, water or space requirements</label><textarea id="foodSetup" name="setupNotes" rows="3" maxlength="1200" placeholder="Tell us about your setup and any event-site needs."></textarea></div>
+<label class="food-consent"><input type="checkbox" name="consent" value="yes" required><span>I agree that BandStand Media may use these details to contact me about food vendor opportunities and related event information. *</span></label>
+<p class="food-note">Please do not submit payment details or sensitive personal information. Your information will be handled under the <a href="/privacy.html">Privacy Policy</a>.</p>
+<button class="cta" type="submit" id="foodVendorSubmit">Submit food vendor inquiry</button>
+<p id="foodVendorFormMessage" role="status" aria-live="polite"></p>
+</form>
+</section>
+<style>
+.food-inquiry-form{background:#111;border:1px solid #80652f;border-radius:14px;padding:clamp(20px,4vw,34px);display:grid;gap:20px}
+.food-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.food-field{display:grid;gap:7px}
+.food-field label,.food-event-options legend{color:#e2bd6b;font-weight:700}
+.food-field input,.food-field select,.food-field textarea{width:100%;background:#080808;color:#f7f5ef;border:1px solid #665333;border-radius:5px;padding:12px;font:inherit;min-width:0}
+.food-field input:focus,.food-field select:focus,.food-field textarea:focus{outline:2px solid #e2bd6b;outline-offset:2px}
+.food-event-options{border:1px solid #52452e;border-radius:8px;padding:14px;display:flex;flex-wrap:wrap;gap:12px 22px}
+.food-event-options label,.food-consent{display:flex;gap:9px;align-items:flex-start;color:#ddd}
+.food-event-options input,.food-consent input{margin-top:5px;accent-color:#d4af37}
+.food-consent{line-height:1.5}
+.food-inquiry-form button:disabled{opacity:.65;cursor:wait}
+@media(max-width:700px){.food-form-grid{grid-template-columns:1fr}.food-event-options{display:grid}}
+</style>
+<script>
+document.getElementById("foodVendorInquiryForm").addEventListener("submit",async function(event){
+ event.preventDefault();
+ const form=this,button=document.getElementById("foodVendorSubmit"),message=document.getElementById("foodVendorFormMessage");
+ const data=new FormData(form);
+ const payload={
+  type:"food_vendor_inquiry",
+  businessName:String(data.get("businessName")||"").trim(),
+  contactName:String(data.get("contactName")||"").trim(),
+  email:String(data.get("email")||"").trim().toLowerCase(),
+  phone:String(data.get("phone")||"").trim(),
+  city:String(data.get("city")||"").trim(),
+  state:String(data.get("state")||"").trim(),
+  businessType:String(data.get("businessType")||""),
+  website:String(data.get("website")||"").trim(),
+  eventsInterestedIn:data.getAll("eventsInterestedIn"),
+  menuDescription:String(data.get("menuDescription")||"").trim(),
+  setupNotes:String(data.get("setupNotes")||"").trim(),
+  consent:data.get("consent")==="yes"
+ };
+ button.disabled=true;button.textContent="Submitting...";message.textContent="";
+ try{
+  const response=await fetch("https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.message||"Unable to submit inquiry.");
+  message.textContent=result.message||"Thank you. Your food vendor inquiry has been received.";
+  form.reset();
+ }catch(error){message.textContent=error.message||"Unable to submit right now. Please try again.";}
+ finally{button.disabled=false;button.textContent="Submit food vendor inquiry";}
+});
+</script>
 <section class="section shell"><p class="eyebrow">Frequently asked questions</p><h2>Food vendor terms, clearly explained.</h2><div class="food-grid">
 <article class="food-card"><h3>Is there a fee for every event?</h3><p>Yes. Every event has a vendor-space fee. The amount may vary by event and will be disclosed before you decide whether to participate.</p></article>
 <article class="food-card"><h3>Does BandStand take a cut of my sales?</h3><p>No. Food vendors keep 100% of the sales they earn during the event. BandStand Media does not charge a sales commission or percentage of event revenue.</p></article>
@@ -58,7 +133,7 @@
 <article class="food-card"><h3>Does registering guarantee a booth?</h3><p>No. Registration records your interest. Each event has limited space and may have selection criteria, operating requirements and approval steps.</p></article>
 <article class="food-card"><h3>Are permits and operating costs included?</h3><p>No. Vendors are responsible for their own permits, taxes, staff, supplies, equipment, payment processing and other operating costs.</p></article>
 </div></section>
-<section class="closing"><div class="shell"><p class="eyebrow">Food vendors · BandStand Media</p><h2>Ready to serve the crowd?</h2><p>Join the vendor interest list and let us know you are interested in food vending at upcoming marching band events.</p><a class="cta" href="/vendors/#register">Register your food business</a></div></section>
+<section class="closing"><div class="shell"><p class="eyebrow">Food vendors · BandStand Media</p><h2>Ready to serve the crowd?</h2><p>Join the vendor interest list and let us know you are interested in food vending at upcoming marching band events.</p><a class="cta" href="#food-vendor-inquiry">Register your food business</a></div></section>
 <section class="section shell"><h2>Explore more opportunities</h2><nav class="links" aria-label="Related pages"><a href="/vendors/">All Vendor Opportunities</a><a href="/marching-band-advertising.html">Marching Band Advertising</a><a href="/marching-band-sponsorship.html">Marching Band Sponsorship</a><a href="/marching-band-competitions.html">Marching Band Competitions</a></nav></section>
 </main><footer class="shell"><a href="/">BandStand Media home</a> · Where bands take the stage.</footer>
 </body></html>
