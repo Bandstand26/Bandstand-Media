@@ -3,6 +3,7 @@ import os
 import re
 import time
 import uuid
+from decimal import Decimal
 
 import boto3
 from botocore.exceptions import ClientError
@@ -110,6 +111,15 @@ def save_food_vendor_inquiry(body):
     )
 
 
+def decimal_json_default(value):
+    """Convert DynamoDB Decimal values into JSON-safe numeric values."""
+    if isinstance(value, Decimal):
+        if value == value.to_integral_value():
+            return int(value)
+        return float(value)
+    raise TypeError("Object of type %s is not JSON serializable" % type(value).__name__)
+
+
 def admin_email_from_event(event):
     claims = (
         event.get("requestContext", {})
@@ -201,7 +211,7 @@ def lambda_handler(event, context):
                 return {
                     "statusCode": 200,
                     "headers": headers,
-                    "body": json.dumps(admin_vendor_records()),
+                    "body": json.dumps(admin_vendor_records(), default=decimal_json_default),
                 }
             body = json.loads(event.get("body") or "{}")
             if not isinstance(body, dict):
