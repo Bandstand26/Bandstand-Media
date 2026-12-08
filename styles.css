@@ -1,3 +1,20 @@
+/* Self-hosted brand typography */
+@font-face {
+  font-family: "Anton";
+  src: url("/images/fonts/anton-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/images/fonts/inter-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
 
   --black:
