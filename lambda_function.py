@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -12,6 +13,23 @@ TABLE_NAME = os.environ["TABLE_NAME"]
 
 dynamodb = boto3.resource("dynamodb")
 table = dynamodb.Table(TABLE_NAME)
+PROGRAM_INTEREST_TABLE_NAME = os.getenv("PROGRAM_INTEREST_TABLE_NAME", "").strip()
+
+SIGNUP_SOURCES = {"homepage_signup", "homepage_vendor_signup", "vendor_page_signup"}
+SIGNUP_ROLES = {
+    "Band Director", "Auxiliary Coach", "Creator / Media Team", "Vendor",
+    "Record Label", "Band Member", "Alumni / Fan", "Other",
+}
+VENDOR_SOURCES = {"homepage_vendor_signup", "vendor_page_signup"}
+LEGACY_SOURCE = "BandStand Media website"
+SUBSCRIBER_DETAILS = (
+    "businessName", "contactName", "phone", "city", "state", "businessType",
+    "website", "eventsInterestedIn", "menuDescription", "setupNotes",
+)
+PROGRAM_DETAILS = (
+    "name", "email", "phone", "role", "school", "schoolLevel", "city", "state",
+    "programName", "programSize", "interests", "notes",
+)
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ALLOWED_BUSINESS_TYPES = {
@@ -134,6 +152,112 @@ def admin_email_from_event(event):
     return email
 
 
+def scan_records(source_table, fields, **kwargs):
+    keys = {f"#f{i}": key for i, key in enumerate(fields)}
+    query = {
+        "Limit": 250, "ProjectionExpression": ", ".join(keys),
+        "ExpressionAttributeNames": keys, **kwargs,
+    }
+    while True:
+        result = source_table.scan(**query)
+        yield from result.get("Items", [])
+        last_key = result.get("LastEvaluatedKey")
+        if not last_key:
+            return
+        query["ExclusiveStartKey"] = last_key
+
+
+def submission_record(source, record_id, created_at, answers, vendor_key=None, status=None):
+    result = {
+        "formSource": source,
+        "submissionId": str(record_id),
+        "createdAt": created_at,
+        "answers": {key: value for key, value in answers.items() if value not in (None, "", [])},
+    }
+    if vendor_key:
+        result.update(vendorKey=vendor_key, status=status or "New")
+    return result
+
+
+def admin_submissions():
+    fields = (*SUBSCRIBER_DETAILS, "email", "contactEmail", "createdAt",
+              "recordType", "source", "formSource", "role", "leadStatus")
+    records = []
+    for item in scan_records(table, fields):
+        kind, source = item.get("recordType"), item.get("formSource")
+        key = item.get("email")
+        if kind == "food_vendor_inquiry":
+            answers = {field: item.get(field) for field in SUBSCRIBER_DETAILS}
+            answers["email"] = item.get("contactEmail")
+            vendor_key = key
+            source = "food_vendor_inquiry"
+        elif not kind and item.get("source") == LEGACY_SOURCE:
+            answers = {"email": key}
+            vendor_key = None
+            source = "unknown"
+        elif (kind == "vendor_signup" and source in VENDOR_SOURCES) or (
+            kind == "newsletter_signup" and source == "homepage_signup"
+        ):
+            answers = {"email": item.get("contactEmail"), "role": item.get("role")}
+            vendor_key = key if kind == "vendor_signup" else None
+        else:
+            continue
+        records.append(submission_record(source, key, item.get("createdAt"), answers,
+                                         vendor_key, item.get("leadStatus")))
+    program_available = False
+    if PROGRAM_INTEREST_TABLE_NAME:
+        try:
+            program_table = dynamodb.Table(PROGRAM_INTEREST_TABLE_NAME)
+            program_records = [
+                submission_record("program_interest", f"program#{item.get('submissionId')}",
+                                  item.get("createdAt"), {f: item.get(f) for f in PROGRAM_DETAILS})
+                for item in scan_records(program_table, (*PROGRAM_DETAILS, "submissionId", "createdAt"))
+            ]
+            records.extend(program_records)
+            program_available = True
+        except ClientError as error:
+            print("Program interest inbox unavailable:", error.response.get("Error", {}).get("Code", "unknown"))
+    records.sort(key=lambda item: int(item.get("createdAt") or 0), reverse=True)
+    return {"submissions": records, "programInterestAvailable": program_available}
+
+
+def save_signup(body, email):
+    source = body.get("formSource")
+    if source is not None and (not isinstance(source, str) or source not in SIGNUP_SOURCES):
+        raise ValueError("Unrecognized signup form.")
+    item = {"email": email, "createdAt": int(time.time()), "source": LEGACY_SOURCE}
+    if source is None:
+        table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+        return
+    role = clean_text(body.get("role"), "role", 60)
+    if role and role not in SIGNUP_ROLES:
+        raise ValueError("Please select a valid role.")
+    if source in VENDOR_SOURCES:
+        role = "Vendor"
+    item.update(
+        formSource=source, contactEmail=email, role=role,
+        recordType="vendor_signup" if source in VENDOR_SOURCES else "newsletter_signup",
+    )
+    key_suffix = hashlib.sha256(email.encode()).hexdigest()
+    if source in VENDOR_SOURCES:
+        # Distinguish a separate vendor inquiry even when the contact already joined the mailing list.
+        item["email"] = f"signup#{source}#{key_suffix}"
+        table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+        return
+    try:
+        # Keep the existing mailing-list email key where possible.
+        table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
+        current = table.get_item(Key={"email": email}, ConsistentRead=True).get("Item", {})
+        if current.get("recordType") == "newsletter_signup":
+            raise
+        # Never reclassify an older, ambiguous row. Record the newly identified form separately.
+        item["email"] = f"signup#{source}#{key_suffix}"
+        table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+
+
 def admin_vendor_records():
     records = []
     scan_kwargs = {"Limit": 250}
@@ -142,7 +266,7 @@ def admin_vendor_records():
         for item in result.get("Items", []):
             record_type = item.get("recordType")
             source = item.get("source")
-            if record_type == "food_vendor_inquiry" or (
+            if record_type in {"food_vendor_inquiry", "vendor_signup"} or (
                 record_type is None and source == "BandStand Media website"
             ):
                 item["leadType"] = (
@@ -172,13 +296,14 @@ def update_admin_vendor_status(body):
         UpdateExpression="SET leadStatus = :status, leadStatusUpdatedAt = :updated",
         ConditionExpression=(
             "attribute_exists(email) AND "
-            "(recordType = :food OR #src = :general)"
+            "(recordType = :food OR recordType = :vendor OR (attribute_not_exists(recordType) AND #src = :general))"
         ),
         ExpressionAttributeNames={"#src": "source"},
         ExpressionAttributeValues={
             ":status": status,
             ":updated": int(time.time()),
             ":food": "food_vendor_inquiry",
+            ":vendor": "vendor_signup",
             ":general": "BandStand Media website",
         },
     )
@@ -200,6 +325,7 @@ def lambda_handler(event, context):
         return {"statusCode": 204, "headers": headers, "body": ""}
 
     if route_key in {"GET /admin/vendor-leads", "PATCH /admin/vendor-leads"}:
+        headers["Cache-Control"] = "private, no-store"
         if not admin_email_from_event(event):
             return {
                 "statusCode": 403,
@@ -208,10 +334,12 @@ def lambda_handler(event, context):
             }
         try:
             if method == "GET":
+                view = (event.get("queryStringParameters") or {}).get("view")
+                data = admin_submissions() if view == "submissions" else admin_vendor_records()
                 return {
                     "statusCode": 200,
                     "headers": headers,
-                    "body": json.dumps(admin_vendor_records(), default=decimal_json_default),
+                    "body": json.dumps(data, default=decimal_json_default),
                 }
             body = json.loads(event.get("body") or "{}")
             if not isinstance(body, dict):
@@ -239,7 +367,7 @@ def lambda_handler(event, context):
                     "headers": headers,
                     "body": json.dumps({"message": "Vendor lead not found."}),
                 }
-            print("Admin vendor lead error:", error)
+            print("Admin inbox error:", error.response.get("Error", {}).get("Code", "unknown"))
             return {
                 "statusCode": 500,
                 "headers": headers,
@@ -270,20 +398,13 @@ def lambda_handler(event, context):
                 "body": json.dumps({"message": "Thank you. Your food vendor inquiry has been received."}),
             }
         email = str(body.get("email", "")).strip().lower()
-        if not EMAIL_REGEX.match(email):
+        if len(email) > 254 or not EMAIL_REGEX.fullmatch(email):
             return {
                 "statusCode": 400,
                 "headers": headers,
                 "body": json.dumps({"message": "Please enter a valid email address."}),
             }
-        table.put_item(
-            Item={
-                "email": email,
-                "createdAt": int(time.time()),
-                "source": "BandStand Media website",
-            },
-            ConditionExpression="attribute_not_exists(email)",
-        )
+        save_signup(body, email)
         return {
             "statusCode": 201,
             "headers": headers,

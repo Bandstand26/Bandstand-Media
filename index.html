@@ -282,7 +282,7 @@ document.getElementById("vendorSignupForm").addEventListener("submit",async func
  const form=this,button=form.querySelector("button"),message=document.getElementById("vendorFormMessage");
  button.disabled=true;button.textContent="JOINING...";message.textContent="";
  try {
- const response=await fetch("https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:form.elements.email.value.trim().toLowerCase(),role:"Vendor"})});
+ const response=await fetch("https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:form.elements.email.value.trim().toLowerCase(),role:"Vendor",formSource:"homepage_vendor_signup"})});
  const data=await response.json();if(!response.ok)throw Error(data.message);
  message.textContent=data.message||"You're on the BandStand Media list!";form.reset();
  } catch(error){message.textContent="Unable to join right now. Please try again.";}
@@ -1968,7 +1968,7 @@ document.getElementById("vendorSignupForm").addEventListener("submit",async func
   </div>
 </section>
 
-  <script src="script.js?v=20261207-5" defer></script>
+  <script src="script.js?v=20261209-inbox1" defer></script>
 </body>
 
 </html>
