@@ -117,6 +117,14 @@ img {
 
 
 
+/* Preserve the intrinsic ratio when logo widths shrink with their containers. */
+.tv-logo,
+.signup-logo,
+.footer-logo {
+  height: auto;
+}
+
+
 /* ===============================
 HEADER
 ================================ */
