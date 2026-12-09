@@ -93,3 +93,13 @@ a:focus-visible,button:focus-visible{outline:2px solid #ffe095;outline-offset:4p
   .photo-panel::after,.image-break::after{inset:9px;border-radius:12px}
   .photo-panel{box-shadow:1px 2px 0 #8a692f,3px 4px 0 #4b3419,0 13px 24px #000b}
 }
+
+/* Carry the raised frame treatment into the existing homepage resource index. */
+main .resource-hub{
+  background:radial-gradient(ellipse 64% 80% at 82% 0%,#b1853924,transparent 74%),#100e0b;
+}
+main .resource-hub-card{
+  border-top-color:#b58d4f;
+  background:radial-gradient(ellipse 76% 78% at 100% 0%,#c69a5323,transparent 77%),linear-gradient(145deg,#201b14,#100f0e);
+  box-shadow:1px 2px 0 #8a692f,3px 5px 0 #382813,0 14px 29px #0007;
+}
