@@ -25,3 +25,12 @@ test('exports only shown vendor rows and treats spreadsheet formulas as text',()
   assert.ok(!csv.includes('old@example.test'));
   assert.ok(!csv.includes('food-fixture'));
 });
+test('questionnaire can be found by industry or opportunity and exported with its answers',()=>{
+  const questionnaire={formSource:'vendor_questionnaire',vendorKey:'vendor-fixture',status:'New',
+    answers:{businessName:'Sample Apparel',industry:'Apparel & merchandise',businessDescription:'Custom shirts',eventsInterestedIn:['Digital advertising']}};
+  assert.deepEqual(filtered([vendor,questionnaire],{search:'apparel',type:'vendor_questionnaire',interest:'Digital advertising'}),[questionnaire]);
+  const csv=vendorCsv([questionnaire]);
+  assert.ok(csv.includes('Vendor business questionnaire'));
+  assert.ok(csv.includes('Apparel & merchandise'));
+  assert.ok(csv.includes('Custom shirts'));
+});

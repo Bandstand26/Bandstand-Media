@@ -111,6 +111,46 @@ class InboxTest(unittest.TestCase):
         self.assertGreaterEqual(self.subs.calls.count("scan"), 2)  # verifies paging
         self.assertNotIn("recordType", self.subs.records[email])
 
+    def questionnaire(self, **changes):
+        answers = {"businessName": "Sample Apparel", "contactName": "Fixture Contact",
+                   "email": "existing@example.test", "industry": "Apparel & merchandise",
+                   "city": "Baton Rouge", "state": "LA",
+                   "businessDescription": "Custom band shirts",
+                   "eventsInterestedIn": ["Battle of the Bands booth", "Digital advertising"],
+                   "setupNotes": "Ten-foot booth", "unexpectedField": "do not store"}
+        return {"type": "vendor_questionnaire_v1", "consent": True,
+                "submissionId": "a1234567-1111-2222-3333-0123456789ab", "answers": answers} | changes
+
+    def test_questionnaire_answers_roundtrip_and_retries_are_idempotent(self):
+        body = self.questionnaire()
+        first = self.post(**body)
+        self.assertEqual(first["statusCode"], 201)
+        self.assertEqual(json.loads(first["body"])["accepted"], "vendor_questionnaire_v1")
+        self.assertEqual(self.post(**body)["statusCode"], 200)
+        rows = [r for r in self.records() if r["formSource"] == "vendor_questionnaire"]
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertIn("vendorKey", row)
+        self.assertEqual(row["answers"]["industry"], "Apparel & merchandise")
+        self.assertEqual(row["answers"]["businessDescription"], "Custom band shirts")
+        self.assertEqual(row["answers"]["eventsInterestedIn"], ["Battle of the Bands booth", "Digital advertising"])
+        self.assertNotIn("unexpectedField", json.dumps(self.subs.records))
+        self.assertNotIn("recordType", self.subs.records["existing@example.test"])
+        self.assertEqual(self.get(False)["statusCode"], 403)
+
+    def test_questionnaire_validates_consent_industry_interests_and_fails_closed(self):
+        body = self.questionnaire()
+        bad = [self.questionnaire(consent=False), self.questionnaire(answers=None),
+               self.questionnaire(submissionId="wrong")]
+        for change in [{"industry": "bogus"}, {"industry": "Other"}, {"eventsInterestedIn": []},
+                       {"eventsInterestedIn": [["nested"]]}, {"businessDescription": "X" * 601}]:
+            bad.append(self.questionnaire(answers=body["answers"] | change))
+        for data in bad:
+            response = self.post(**data)
+            self.assertEqual(response["statusCode"], 400)
+            self.assertEqual(json.loads(response["body"])["questionnaire"], "vendor_questionnaire_v1")
+        self.assertNotIn("put", self.subs.calls)
+
     def test_bad_source_and_invalid_role_do_not_store_rows(self):
         self.assertEqual(self.post(email="test@example.test", formSource="program_interest")["statusCode"], 400)
         self.assertEqual(self.post(email="test@example.test", formSource="homepage_signup", role="fake")["statusCode"], 400)
