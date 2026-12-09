@@ -20,12 +20,25 @@ SIGNUP_ROLES = {
     "Band Director", "Auxiliary Coach", "Creator / Media Team", "Vendor",
     "Record Label", "Band Member", "Alumni / Fan", "Other",
 }
-VENDOR_SOURCES = {"homepage_vendor_signup", "vendor_page_signup"}
+VENDOR_SOURCES = {"homepage_vendor_signup", "vendor_page_signup", "vendor_questionnaire"}
 LEGACY_SOURCE = "BandStand Media website"
 SUBSCRIBER_DETAILS = (
     "businessName", "contactName", "phone", "city", "state", "businessType",
     "website", "eventsInterestedIn", "menuDescription", "setupNotes",
 )
+VENDOR_QUESTIONNAIRE_DETAILS = (
+    "businessName", "contactName", "industry", "industryOther", "city", "state",
+    "website", "businessDescription", "eventsInterestedIn", "setupNotes",
+)
+VENDOR_INDUSTRIES = {
+    "Apparel & merchandise", "Food & beverage", "Instruments & music supplies",
+    "Education & college recruitment", "Media & technology", "Travel & transportation",
+    "Professional services", "Community & nonprofit", "Retail & specialty goods", "Other",
+}
+VENDOR_OPPORTUNITIES = {
+    "Battle of the Bands booth", "College fair exhibit", "Food vendor space",
+    "Event sponsorship", "Digital advertising", "Not sure yet",
+}
 PROGRAM_DETAILS = (
     "name", "email", "phone", "role", "school", "schoolLevel", "city", "state",
     "programName", "programSize", "interests", "notes",
@@ -129,6 +142,58 @@ def save_food_vendor_inquiry(body):
     )
 
 
+def save_vendor_questionnaire(body):
+    answers = body.get("answers")
+    if not isinstance(answers, dict) or body.get("consent") is not True:
+        raise ValueError("Complete the questionnaire and provide consent before submitting.")
+    request_id = body.get("submissionId")
+    if not isinstance(request_id, str) or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", request_id):
+        raise ValueError("Invalid submission ID. Reload the page and try again.")
+
+    def field(name, label, limit, required=False):
+        value = answers.get(name)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"Please provide text for {label}.")
+        return clean_text(value, label, limit, required)
+
+    email = field("email", "your business email", 254, True).lower()
+    if not EMAIL_REGEX.fullmatch(email):
+        raise ValueError("Please enter a valid business email address.")
+    industry = field("industry", "your industry", 60, True)
+    if industry not in VENDOR_INDUSTRIES:
+        raise ValueError("Please select an industry from the list.")
+    opportunities = answers.get("eventsInterestedIn")
+    if (not isinstance(opportunities, list) or not opportunities or len(opportunities) > len(VENDOR_OPPORTUNITIES)
+            or any(not isinstance(entry, str) or entry not in VENDOR_OPPORTUNITIES for entry in opportunities)):
+        raise ValueError("Please select at least one opportunity from the list.")
+    key_suffix = hashlib.sha256(f"{email}:{request_id}".encode()).hexdigest()
+    now = int(time.time())
+    item = {
+        "email": f"vendor-questionnaire#{key_suffix}",
+        "recordType": "vendor_signup", "formSource": "vendor_questionnaire",
+        "source": LEGACY_SOURCE, "role": "Vendor",
+        "contactEmail": email,
+        "businessName": field("businessName", "your business name", 120, True),
+        "contactName": field("contactName", "your name", 100, True),
+        "industry": industry,
+        "industryOther": field("industryOther", "your industry description", 80, True) if industry == "Other" else "",
+        "city": field("city", "your business city", 80, True),
+        "state": field("state", "your state or region", 60, True),
+        "website": field("website", "your website or social link", 300),
+        "businessDescription": field("businessDescription", "your products or services", 600, True),
+        "eventsInterestedIn": list(dict.fromkeys(opportunities)),
+        "setupNotes": field("setupNotes", "your booth or setup notes", 400),
+        "consent": True, "consentRecordedAt": now, "createdAt": now,
+    }
+    try:
+        table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
+        return False
+    return True
+
+
 def decimal_json_default(value):
     """Convert DynamoDB Decimal values into JSON-safe numeric values."""
     if isinstance(value, Decimal):
@@ -180,7 +245,7 @@ def submission_record(source, record_id, created_at, answers, vendor_key=None, s
 
 
 def admin_submissions():
-    fields = (*SUBSCRIBER_DETAILS, "email", "contactEmail", "createdAt",
+    fields = (*dict.fromkeys((*SUBSCRIBER_DETAILS, *VENDOR_QUESTIONNAIRE_DETAILS)), "email", "contactEmail", "createdAt",
               "recordType", "source", "formSource", "role", "leadStatus")
     records = []
     for item in scan_records(table, fields):
@@ -195,6 +260,10 @@ def admin_submissions():
             answers = {"email": key}
             vendor_key = None
             source = "unknown"
+        elif kind == "vendor_signup" and source == "vendor_questionnaire":
+            answers = {field: item.get(field) for field in VENDOR_QUESTIONNAIRE_DETAILS}
+            answers.update(email=item.get("contactEmail"), role=item.get("role"))
+            vendor_key = key
         elif (kind == "vendor_signup" and source in VENDOR_SOURCES) or (
             kind == "newsletter_signup" and source == "homepage_signup"
         ):
@@ -396,6 +465,21 @@ def lambda_handler(event, context):
                 "statusCode": 201,
                 "headers": headers,
                 "body": json.dumps({"message": "Thank you. Your food vendor inquiry has been received."}),
+            }
+        if body.get("type") == "vendor_questionnaire_v1":
+            try:
+                created = save_vendor_questionnaire(body)
+            except ValueError as error:
+                return {
+                    "statusCode": 400,
+                    "headers": headers,
+                    "body": json.dumps({"questionnaire": "vendor_questionnaire_v1", "message": str(error)}),
+                }
+            return {
+                "statusCode": 201 if created else 200,
+                "headers": headers,
+                "body": json.dumps({"accepted": "vendor_questionnaire_v1",
+                                    "message": "Thanks. Your vendor questionnaire was received."}),
             }
         email = str(body.get("email", "")).strip().lower()
         if len(email) > 254 or not EMAIL_REGEX.fullmatch(email):

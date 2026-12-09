@@ -21,3 +21,9 @@ The website sends a form source on new signup requests. A food vendor applicatio
 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'`
 
 `node --test tests/inbox.test.cjs`
+
+## Vendor business questionnaire
+
+The [vendor page](https://bandstandmedia.org/vendors/#register) collects business and contact names, industry, location, products or services, partnership interests, optional website or social link, and setup notes. The dedicated food vendor form and homepage email signup stay in place. Answers appear as **Vendor business questionnaire** in the protected Submissions Inbox and in its filtered vendor CSV. Older signups stay unchanged.
+
+Before the website goes live, run `bash scripts/deploy-vendor-questionnaire.sh` from the reviewed checkout in AWS CloudShell (Ohio). It updates only the existing signup Lambda code, saves its previous ZIP, verifies the deployed hash, and checks the new request type without creating a lead. If the Submissions Inbox Lambda setup was never applied, also follow the inbox rollout instructions above for program-interest records. Do not upload the older tracked signup ZIP. If the new page is published before this backend, it retains the visitor's answers and does not report a false success.
