@@ -9,6 +9,7 @@ frontend:
 
       commands:
 
+        - python3 scripts/validate-seo.py
         - echo "Deploying BandStand Media"
 
 
