@@ -39,6 +39,12 @@ VENDOR_OPPORTUNITIES = {
     "Battle of the Bands booth", "College fair exhibit", "Food vendor space",
     "Event sponsorship", "Digital advertising", "Not sure yet",
 }
+MUSIC_EXCHANGE_TYPE = "music_exchange_interest_v1"
+MUSIC_EXCHANGE_SOURCE = "music_exchange_interest"
+MUSIC_EXCHANGE_ROLES = {"Record label", "Independent artist", "DJ", "Producer / beatmaker",
+                        "Songwriter / composer", "Publisher / rights holder", "Artist manager",
+                        "Other music professional"}
+MUSIC_EXCHANGE_FIELDS = ("contactName", "profileName", "role", "website", "notes")
 PROGRAM_DETAILS = (
     "name", "email", "phone", "role", "school", "schoolLevel", "city", "state",
     "programName", "programSize", "interests", "notes",
@@ -244,8 +250,47 @@ def submission_record(source, record_id, created_at, answers, vendor_key=None, s
     return result
 
 
+def save_music_exchange(body):
+    answers = body.get("answers")
+    if not isinstance(answers, dict) or body.get("consent") is not True:
+        raise ValueError("Enter your information and agree to be contacted about Music Exchange.")
+
+    def read(field, label, limit, required=False):
+        value = answers.get(field, "")
+        if not isinstance(value, str):
+            raise ValueError(f"Please enter {label}.")
+        return clean_text(value, label, limit, required)
+
+    email = read("email", "a valid email address", 254, True).lower()
+    if not EMAIL_REGEX.fullmatch(email):
+        raise ValueError("Please enter a valid email address.")
+    role = read("role", "your music role", 60, True)
+    if role not in MUSIC_EXCHANGE_ROLES:
+        raise ValueError("Please select a listed music role.")
+    website = read("website", "your public music link", 600)
+    if website and not re.fullmatch(r"https?://[^/\s?#@]+(?:[/?#][^\s]*)?", website, re.I):
+        raise ValueError("Enter a public link beginning with https:// or http://.")
+    item = {
+        "email": "music-exchange#" + hashlib.sha256(email.encode()).hexdigest(),
+        "contactEmail": email,
+        "contactName": read("contactName", "your contact name", 100, True),
+        "profileName": read("profileName", "your label, artist or project name", 120, True),
+        "role": role, "website": website, "notes": read("notes", "your note", 500),
+        "recordType": MUSIC_EXCHANGE_SOURCE, "formSource": MUSIC_EXCHANGE_SOURCE,
+        "createdAt": int(time.time()), "contactConsent": True,
+        "contactConsentTextVersion": MUSIC_EXCHANGE_TYPE,
+    }
+    try:
+        table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+        return True
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
+        return False
+
+
 def admin_submissions():
-    fields = (*dict.fromkeys((*SUBSCRIBER_DETAILS, *VENDOR_QUESTIONNAIRE_DETAILS)), "email", "contactEmail", "createdAt",
+    fields = (*dict.fromkeys((*SUBSCRIBER_DETAILS, *VENDOR_QUESTIONNAIRE_DETAILS, *MUSIC_EXCHANGE_FIELDS)), "email", "contactEmail", "createdAt",
               "recordType", "source", "formSource", "role", "leadStatus")
     records = []
     for item in scan_records(table, fields):
@@ -260,6 +305,10 @@ def admin_submissions():
             answers = {"email": key}
             vendor_key = None
             source = "unknown"
+        elif kind == MUSIC_EXCHANGE_SOURCE and source == MUSIC_EXCHANGE_SOURCE:
+            answers = {field: item.get(field) for field in MUSIC_EXCHANGE_FIELDS}
+            answers["email"] = item.get("contactEmail")
+            vendor_key = None
         elif kind == "vendor_signup" and source == "vendor_questionnaire":
             answers = {field: item.get(field) for field in VENDOR_QUESTIONNAIRE_DETAILS}
             answers.update(email=item.get("contactEmail"), role=item.get("role"))
@@ -465,6 +514,18 @@ def lambda_handler(event, context):
                 "statusCode": 201,
                 "headers": headers,
                 "body": json.dumps({"message": "Thank you. Your food vendor inquiry has been received."}),
+            }
+        if body.get("type") == MUSIC_EXCHANGE_TYPE:
+            try:
+                save_music_exchange(body)
+            except ValueError as error:
+                return response(400, str(error))
+            # Uniform response for new and duplicate requests avoids exposing membership.
+            return {
+                "statusCode": 200,
+                "headers": headers,
+                "body": json.dumps({"accepted": MUSIC_EXCHANGE_TYPE,
+                                    "message": "Thanks. Your Music Exchange interest form was received."}),
             }
         if body.get("type") == "vendor_questionnaire_v1":
             try:
