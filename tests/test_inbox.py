@@ -151,6 +151,39 @@ class InboxTest(unittest.TestCase):
             self.assertEqual(json.loads(response["body"])["questionnaire"], "vendor_questionnaire_v1")
         self.assertNotIn("put", self.subs.calls)
 
+    def test_music_exchange_inquiry_is_private_separate_and_retriable(self):
+        draft = {"type": "music_exchange_interest_v1", "consent": True, "answers": {
+            "contactName": "Fixture DJ", "profileName": "Example Recordings",
+            "email": "EXISTING@example.test", "role": "DJ",
+            "website": "https://example.test/catalog", "notes": "Interested in arrangements",
+            "ignored": "not stored",
+        }}
+        first = self.post(**draft)
+        self.assertEqual(first["statusCode"], 200)
+        self.assertEqual(json.loads(first["body"])["accepted"], draft["type"])
+        self.assertEqual(self.post(**draft)["body"], first["body"])
+        rows = [row for row in self.records() if row["formSource"] == "music_exchange_interest"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["answers"]["email"], "existing@example.test")
+        self.assertEqual(rows[0]["answers"]["website"], "https://example.test/catalog")
+        self.assertEqual(rows[0]["answers"]["profileName"], "Example Recordings")
+        self.assertEqual(rows[0]["answers"]["notes"], "Interested in arrangements")
+        self.assertNotIn("ignored", json.dumps(self.subs.records))
+        self.assertNotIn("vendorKey", rows[0])
+        self.assertNotIn("recordType", self.subs.records["existing@example.test"])
+        self.assertEqual(self.get(False)["statusCode"], 403)
+
+    def test_invalid_music_exchange_inquiries_do_not_write(self):
+        payload = {"type": "music_exchange_interest_v1", "consent": True, "answers": {
+            "contactName": "Fixture", "profileName": "Fixture", "email": "artist@example.test",
+            "role": "Independent artist",
+        }}
+        self.assertEqual(self.post(**(payload | {"consent": False}))["statusCode"], 400)
+        for bad in [{"role": "Vendor"}, {"website": "javascript:alert(1)"}, {"profileName": []},
+                    {"email": "invalid"}, {"notes": "x" * 501}]:
+            self.assertEqual(self.post(**(payload | {"answers": payload["answers"] | bad}))["statusCode"], 400)
+        self.assertNotIn("put", self.subs.calls)
+
     def test_bad_source_and_invalid_role_do_not_store_rows(self):
         self.assertEqual(self.post(email="test@example.test", formSource="program_interest")["statusCode"], 400)
         self.assertEqual(self.post(email="test@example.test", formSource="homepage_signup", role="fake")["statusCode"], 400)

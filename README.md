@@ -33,3 +33,19 @@ Before the website goes live, run `bash scripts/deploy-vendor-questionnaire.sh` 
 Use `https://bandstandmedia.org` for public URLs. Add each new indexable page once in `sitemap.xml`, use that same absolute URL in the page's canonical tag, and link to that URL. List folder routes with a trailing slash, not `/index.html`. Do not list redirected, duplicate, or intentionally unindexed pages. The Amplify build runs `python3 scripts/validate-seo.py` before publishing; it can also be run from the checkout.
 
 The build check covers repository files, not the live CDN. Hostname redirects are managed separately in Amplify. Save the existing Amplify redirect rules before changing them, and retain all unrelated rules. If consolidating the hosts, add a permanent domain-only 301 from `https://www.bandstandmedia.org` to `https://bandstandmedia.org`, not a wildcard path on the source hostname. Verify that a www deep link lands on the same path on non-www, test existing public entries such as vendor registration and the resource pages, and verify `/admin/vendor-leads/` still loads the sign-in flow without submitting a real form. If paths or sign-in regress, restore the prior rules. See [AWS Amplify redirect examples](https://docs.aws.amazon.com/amplify/hosting/userguide/redirect-rewrite-examples.html).
+
+
+### Music Exchange inquiry rollout
+
+The music-labels page and Music Exchange interest form reuse the Ohio signup Lambda and the protected Submissions Inbox. There is no new table, public read API, or automatic mailing-list enrollment.
+
+1. From the reviewed checkout, run `python3 -m unittest discover -s tests` and `python3 scripts/validate-seo.py`.
+2. Before publishing the frontend, run `bash scripts/deploy-vendor-questionnaire.sh` in the existing BandStand AWS CloudShell (Ohio). Despite its name, it deploys the complete `lambda_function.py` to the existing signup Lambda after verifying its routes and saving a rollback ZIP.
+3. Verify the Music Exchange handler without creating a lead:
+   ```sh
+   curl -sS -i -H 'Content-Type: application/json' \
+     -d '{"type":"music_exchange_interest_v1"}' \
+     https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com
+   ```
+   Expect HTTP 400 with “Enter your information and agree to be contacted about Music Exchange.”
+4. Merge and wait for Amplify. When ready, submit one clearly labeled test inquiry and check the protected Submissions Inbox under Form → Music Exchange interest. Do not use a real prospect for this check.

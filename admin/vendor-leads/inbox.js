@@ -6,11 +6,12 @@
     vendor_page_signup: "Vendor page signup",
     vendor_questionnaire: "Vendor business questionnaire",
     homepage_signup: "Join the Movement signup",
+    music_exchange_interest: "Music Exchange interest",
     program_interest: "Program interest",
     unknown: "Source unknown"
   };
   const answerLabels = {
-    name: "Name", contactName: "Contact name", businessName: "Business name",
+    profileName: "Label, artist or project name", name: "Name", contactName: "Contact name", businessName: "Business name",
     email: "Email", phone: "Phone", role: "Role", school: "School / organization",
     schoolLevel: "Program level", programName: "Band / auxiliary / creator name",
     programSize: "Program size", city: "City", state: "State",
@@ -31,7 +32,7 @@
     const q = search.trim().toLowerCase();
     return rows.filter(row => {
       const a = row.answers || {};
-      const hay = [labels[row.formSource], a.name, a.contactName, a.businessName, a.email,
+      const hay = [labels[row.formSource], a.name, a.contactName, a.businessName, a.profileName, a.email,
         a.school, a.programName, a.city, a.state, a.role, a.businessType, a.industry, a.industryOther, a.businessDescription, ...interests(a)]
         .filter(Boolean).join(" ").toLowerCase();
       return (!q || hay.includes(q)) &&
@@ -79,7 +80,7 @@
     }
     function build(row) {
       const a = row.answers, article = node("article", null, "lead"), content = node("div");
-      const title = a.businessName || a.name || a.contactName || a.email || "Name not provided";
+      const title = a.businessName || a.profileName || a.name || a.contactName || a.email || "Name not provided";
       const who = [a.contactName !== title ? a.contactName : "", a.industry || a.businessType || a.role,
         a.school, a.email !== title ? a.email : ""].filter(Boolean);
       content.append(node("span", labels[row.formSource], "pill"), node("h3", title),
