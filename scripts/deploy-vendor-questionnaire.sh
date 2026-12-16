@@ -14,25 +14,31 @@ grep -Fq 'def save_vendor_questionnaire(body):' "$src"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/bandstand-vendor.XXXXXX")
 aws apigatewayv2 get-routes --api-id "$api" > "$work/routes.json"
-route() {
-  jq -er --arg key "$1" --arg default "${2:-no}" '
-    ([.Items[] | select(.RouteKey==$key)] |
-     if length>0 or $default=="no" then . else input | [.Items[] | select(.RouteKey=="$default")] end)
-    | select(length==1) | .[0] | select(.Target|startswith("integrations/"))
-    | if ($key | contains("/admin/")) then select(.AuthorizationType=="JWT" and (.AuthorizerId|length)>0) else . end
-    | .Target | split("/")[1]
-  ' "$work/routes.json" "$work/routes.json"
-}
-resolve() {
-  aws apigatewayv2 get-integration --api-id "$api" --integration-id "$1" --query IntegrationUri --output text |
-    jq -Rer --arg account "$account" 'capture("(?<arn>arn:aws:lambda:us-east-2:"+$account+":function:[A-Za-z0-9_-]+)(/invocations)?$").arn'
-}
-fn=$(resolve "$(route 'POST /' yes)")
-for method in GET PATCH; do
-  target=$(resolve "$(route "$method /admin/vendor-leads")")
-  [[ "$fn" == "$target" ]] ||
-    { echo "Stopped: vendor signup and the protected admin routes use different Lambda functions."; exit 1; }
-done
+public_target=$(jq -er '
+  [.Items[] | select(.RouteKey == "POST /")] |
+  if length == 0 then empty else select(length == 1) | .[0] |
+    select(.AuthorizationType == "NONE") | .Target end
+' "$work/routes.json" || true)
+if [[ -z "$public_target" ]]; then
+  public_target=$(jq -er '
+    [.Items[] | select(.RouteKey == "$default")] | select(length == 1) |
+    .[0] | select(.AuthorizationType == "NONE") | .Target
+  ' "$work/routes.json")
+fi
+[[ "$public_target" =~ ^integrations/[a-z0-9]+$ ]] ||
+  { echo 'Stopped: no valid public integration target.'; exit 1; }
+jq -e --arg target "$public_target" '
+  [.Items[] | select(.RouteKey == "GET /admin/vendor-leads" or .RouteKey == "PATCH /admin/vendor-leads")] |
+  length == 2 and all(.[]; .Target == $target and .AuthorizationType == "JWT" and ((.AuthorizerId // "") | length > 0))
+' "$work/routes.json" >/dev/null ||
+  { echo 'Stopped: inbox routes are not protected by JWT or do not share the signup integration.'; exit 1; }
+fn=$(aws apigatewayv2 get-integrations --api-id "$api" --region us-east-2 --output json |
+  jq -er --arg id "${public_target#integrations/}" --arg account "$account" '
+    [.Items[] | select(.IntegrationId == $id and .IntegrationType == "AWS_PROXY")] |
+    select(length == 1) | .[0].IntegrationUri |
+    capture("(?<arn>arn:aws:lambda:us-east-2:"+$account+":function:[A-Za-z0-9_-]+)(/invocations)?$").arn
+  ')
+[[ -n "$fn" ]] || { echo 'Stopped: no matching Lambda.'; exit 1; }
 
 aws lambda get-function-configuration --function-name "$fn"   --query '{Handler:Handler,Table:Environment.Variables.TABLE_NAME,Status:LastUpdateStatus}' |
   jq -e '.Handler=="lambda_function.lambda_handler" and .Table=="BandStandMediaSubscribers" and .Status=="Successful"' >/dev/null
@@ -57,3 +63,12 @@ case "$http" in
   401|403) echo "Vendor questionnaire backend verified. Admin sign-in is still required." ;;
   *) echo "Unexpected admin response: HTTP $http."; exit 1 ;;
 esac
+
+
+if grep -Fq 'def save_music_exchange(body):' "$src"; then
+  status=$(curl -sS --max-time 15 -w '%{http_code}' -o "$work/music-check.json" \
+    -H 'Content-Type: application/json' -d '{"type":"music_exchange_interest_v1"}' "$base")
+  [[ "$status" == 400 ]] || { echo "Unexpected Music Exchange response: HTTP $status."; exit 1; }
+  jq -e '.message | contains("about Music Exchange")' "$work/music-check.json" >/dev/null
+  echo 'Music Exchange backend verified. No inquiry was created.'
+fi
