@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BandStand Music Exchange for Independent Labels | BandStand Media</title>
-  <meta name="description" content="See what BandStand Music Exchange is building for independent labels and artists who want to bring their music to the marching band field.">
+  <title>BandStand Music Exchange for Labels, Artists &amp; DJs | BandStand Media</title>
+  <meta name="description" content="See what BandStand Music Exchange is building for independent labels, artists, and DJs who want to bring their music to the marching band field.">
   <link rel="canonical" href="https://bandstandmedia.org/music-labels.html">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="BandStand Music Exchange for Independent Labels">
+  <meta property="og:title" content="BandStand Music Exchange for Labels, Artists &amp; DJs">
   <meta property="og:description" content="A new way for independent music to reach the marching band field.">
   <meta property="og:url" content="https://bandstandmedia.org/music-labels.html">
   <meta property="og:image" content="https://bandstandmedia.org/images/bandstand-media-logo.png">
@@ -36,13 +36,26 @@
       .labels nav{gap:12px}
       .labels nav img{width:46px}
     }
+    .exchange-form{max-width:760px;margin-top:24px;padding:clamp(16px,4vw,30px);background:#101010;border:1px solid #665039;border-radius:14px}
+    .exchange-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .exchange-fields label{display:grid;gap:5px;font-size:.94rem;font-weight:700}
+    .exchange-fields .wide{grid-column:1/-1}
+    .exchange-form :is(input:not([type="checkbox"]),select,textarea){min-width:0;width:100%;min-height:46px;padding:10px 12px;background:#1c1a18;border:1px solid #806846;color:#fff;border-radius:6px;font:inherit;font-size:1rem}
+    .exchange-form :is(input,select,textarea,button):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+    .exchange-form textarea{resize:vertical}
+    .exchange-consent{display:flex;align-items:flex-start;gap:10px;margin:20px 0 6px}
+    .exchange-consent input{flex:0 0 auto;margin-top:7px;accent-color:var(--gold)}
+    .exchange-form button{cursor:pointer;font:inherit;font-weight:800}
+    .exchange-form button:disabled{opacity:.65;cursor:wait}
+    #exchange-status:empty{margin:0}
+    @media(max-width:600px){.exchange-fields{grid-template-columns:minmax(0,1fr)}}
   </style>
 </head>
 <body class="labels">
   <header>
     <nav class="shell" aria-label="Main navigation">
       <a class="brand" href="/"><img src="/images/bandstand-media-logo.webp" alt="" width="768" height="768">BandStand Media</a>
-      <a href="#interest">Get label updates</a>
+      <a href="#interest">Register interest</a>
     </nav>
   </header>
   <main>
@@ -51,8 +64,8 @@
         <div>
           <p class="eyebrow">BandStand Music Exchange · In development</p>
           <h1 id="page-title">Put your catalog <span>on the field.</span></h1>
-          <p class="lead">BandStand Music Exchange is being built to connect independent labels and artists with marching band directors and arrangers. The idea is simple: help more original music find its way from the studio to the stands, the field, and the halftime show.</p>
-          <a class="cta" href="#interest">Get label updates</a>
+          <p class="lead">BandStand Music Exchange is being built to connect independent labels, artists, and DJs with marching band directors and arrangers. The idea is simple: help more original music find its way from the studio to the stands, the field, and the halftime show.</p>
+          <a class="cta" href="#interest">Register interest</a>
         </div>
         <img src="/images/bandstand-media-logo.webp" alt="" width="768" height="768" decoding="async">
       </div>
@@ -73,11 +86,29 @@
     </section>
     <section class="closing" id="interest" aria-labelledby="interest-title">
       <div class="shell">
-        <p class="eyebrow">For independent labels and artists</p>
+        <p class="eyebrow">For independent labels, artists, and DJs</p>
         <h2 id="interest-title">Interested in what we’re building?</h2>
-        <p>Join the BandStand Media list for updates. Choose <strong>Record Label</strong> on the signup form if you represent a label.</p>
-        <a class="cta" href="/#signup">Join the BandStand Media list</a>
-        <p class="small">Joining the list does not submit music or grant permission to use it.</p>
+        <p>Tell us who you are and what you do. Share a public music link if you have one.</p>
+        <form class="exchange-form" id="exchange-form">
+          <div class="exchange-fields">
+            <label>Contact name <input name="contactName" autocomplete="name" maxlength="100" required></label>
+            <label>Label, artist or project name <input name="profileName" maxlength="120" required></label>
+            <label>Email address <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>I’m a… <select name="role" required>
+              <option value="">Choose your role</option>
+              <option>Record label</option><option>Independent artist</option><option>DJ</option>
+              <option>Producer / beatmaker</option><option>Songwriter / composer</option>
+              <option>Publisher / rights holder</option><option>Artist manager</option><option>Other music professional</option>
+            </select></label>
+            <label class="wide">Public website, catalog or music link (optional) <input name="website" type="url" maxlength="600" placeholder="https://"></label>
+            <label class="wide">Anything you’d like us to know? (optional) <textarea name="notes" rows="3" maxlength="500"></textarea></label>
+          </div>
+          <label class="exchange-consent"><input name="consent" type="checkbox" required> <span>BandStand Media may contact me about my Music Exchange inquiry.</span></label>
+          <p class="small">No music uploads, transfer of rights, or newsletter signup. See our <a href="/privacy.html">Privacy Policy</a>.</p>
+          <button class="cta" type="submit" disabled>Send my interest</button>
+          <p id="exchange-status" role="status" aria-live="polite"></p>
+          <noscript><p>Turn on JavaScript to send this form.</p></noscript>
+        </form>
       </div>
     </section>
   </main>
@@ -86,5 +117,6 @@
     <a href="/privacy.html">Privacy Policy</a>
     <a href="/terms.html">Terms of Service</a>
   </footer>
+  <script src="/music-exchange-interest.js" defer></script>
 </body>
 </html>
