@@ -36,7 +36,9 @@ class Table:
         if self.error:
             raise ClientError(self.error)
         rows = list(self.records.values())
-        fields = kwargs.get("ExpressionAttributeNames", {}).values()
+        fields = tuple(kwargs.get("ExpressionAttributeNames", {}).values())
+        if len(fields) != len(set(fields)):
+            raise ClientError("ValidationException")
         offset = kwargs.get("ExclusiveStartKey", {}).get("offset", 0)
         items = rows[offset:offset + 2]
         data = {"Items": [{k: v for k, v in row.items() if not fields or k in fields} for row in items]}

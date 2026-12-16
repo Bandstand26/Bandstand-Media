@@ -224,7 +224,8 @@ def admin_email_from_event(event):
 
 
 def scan_records(source_table, fields, **kwargs):
-    keys = {f"#f{i}": key for i, key in enumerate(fields)}
+    # DynamoDB rejects repeated paths in a projection, even with different aliases.
+    keys = {f"#f{i}": key for i, key in enumerate(dict.fromkeys(fields))}
     query = {
         "Limit": 250, "ProjectionExpression": ", ".join(keys),
         "ExpressionAttributeNames": keys, **kwargs,
