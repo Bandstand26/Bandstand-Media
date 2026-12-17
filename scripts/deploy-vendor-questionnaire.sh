@@ -16,12 +16,13 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/bandstand-vendor.XXXXXX")
 aws apigatewayv2 get-routes --api-id "$api" > "$work/routes.json"
 route() {
   jq -er --arg key "$1" --arg default "${2:-no}" '
-    ([.Items[] | select(.RouteKey==$key)] |
-     if length>0 or $default=="no" then . else input | [.Items[] | select(.RouteKey=="$default")] end)
+    .Items as $routes |
+    ([$routes[] | select(.RouteKey==$key)] |
+     if length>0 or $default=="no" then . else [$routes[] | select(.RouteKey=="$default")] end)
     | select(length==1) | .[0] | select(.Target|startswith("integrations/"))
     | if ($key | contains("/admin/")) then select(.AuthorizationType=="JWT" and (.AuthorizerId|length)>0) else . end
     | .Target | split("/")[1]
-  ' "$work/routes.json" "$work/routes.json"
+  ' "$work/routes.json"
 }
 resolve() {
   aws apigatewayv2 get-integration --api-id "$api" --integration-id "$1" --query IntegrationUri --output text |
