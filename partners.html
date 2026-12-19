@@ -9,22 +9,37 @@
   <title>Explore Écriture &amp; Podiumora | BandStand Media</title>
   <link rel="stylesheet" href="/seo-landing.css">
   <style>
-    .partner-page { --gold:#f3cc7d }
-    .partner-page nav { padding-block:12px }
+    .partner-page { --gold:#f3cc7d; --muted:#d5d3d0 }
+    .partner-page nav { padding-block:10px }
     .partner-page nav img { width:clamp(42px,7vw,60px) }
-    .partner-page .hero { padding:clamp(32px,7vw,82px) 0 }
-    .partner-page .hero h1 { font:850 clamp(2.3rem,6vw,4.7rem)/1.03 Inter,Arial,sans-serif; letter-spacing:-.045em; text-transform:none; max-width:14ch }
-    .partner-page .lead { max-width:54ch }
-    .partner-page .section { padding-block:clamp(26px,6vw,64px) }
+    .partner-page .hero { padding:clamp(32px,6vw,66px) 0 }
+    .partner-page .hero h1 { font:850 clamp(2.4rem,6vw,4.65rem)/1.03 Inter,Arial,sans-serif; letter-spacing:-.045em; text-transform:none; max-width:16ch }
+    .partner-page .lead { max-width:58ch; margin-bottom:0 }
+    .partner-page .section { padding-block:clamp(24px,5vw,56px) }
     .partner-page .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(16px,3vw,28px) }
-    .partner-page .feature { display:flex; flex-direction:column; padding:clamp(18px,3.5vw,34px) }
-    .partner-page .feature h2 { font:800 clamp(1.65rem,4vw,2.35rem)/1.12 Inter,Arial,sans-serif; letter-spacing:-.035em; text-transform:none; margin:0 }
-    .partner-page .feature p:not(.eyebrow) { flex:1 }
-    .partner-page .feature .eyebrow { margin:0 0 12px; color:var(--gold) }
-    .partner-page .cta { align-self:flex-start; max-width:100%; overflow-wrap:anywhere }
-    .partner-page footer { border-top:1px solid #493d23 }
+    .partner-page .feature { display:flex; flex-direction:column; padding:0; border:1px solid var(--card-line); border-radius:16px; background:var(--card-bg); box-shadow:0 2px 0 var(--card-line),0 14px 30px #0006 }
+    .partner-page .partner-ecriture { --card-bg:#141417; --card-line:#575960; --card-accent:#e3e3e7; --card-well:#202026; --card-button:#e3e3e7; --card-button-hover:#fff; --card-button-ink:#19191d; --logo-bg:#000 }
+    .partner-page .partner-podiumora { --card-bg:#0d1b2c; --card-line:#8c7145; --card-accent:#f4ce83; --card-well:#142740; --card-button:#f3cc7d; --card-button-hover:#ffe7ab; --card-button-ink:#141010; --logo-bg:#081a30 }
+    .partner-page .partner-logo { display:grid; place-items:center; min-width:0; block-size:clamp(145px,21vw,224px); background:var(--logo-bg); border-radius:15px 15px 0 0; border-bottom:1px solid var(--card-line); overflow:hidden }
+    .partner-page .partner-logo img { display:block; max-width:100%; width:auto; height:100%; max-height:100%; object-fit:contain }
+    .partner-page .partner-content { display:flex; flex:1; flex-direction:column; padding:clamp(17px,3.25vw,32px) }
+    .partner-page .feature h2 { margin:0; font:800 clamp(1.85rem,4vw,2.4rem)/1.12 Inter,Arial,sans-serif; letter-spacing:-.035em; text-transform:none }
+    .partner-page .feature .eyebrow { margin:0 0 9px; color:var(--card-accent); letter-spacing:.12em }
+    .partner-page .partner-points { margin:0 0 18px; padding-left:1.15em; list-style:square }
+    .partner-page .partner-points li + li { margin-top:5px }
+    .partner-page .partner-points li::marker { color:var(--card-accent) }
+    .partner-page .partner-offer { margin-top:auto; padding:12px 14px; border-left:3px solid var(--card-accent); border-radius:3px 8px 8px 3px; background:var(--card-well); font-size:.92rem }
+    .partner-page .partner-offer strong { display:block; color:var(--card-accent) }
+    .partner-page .partner-offer p { margin:2px 0 0 }
+    .partner-page .feature .cta { align-self:flex-start; max-width:100%; margin-top:18px; border:0; border-radius:7px; background:var(--card-button); color:var(--card-button-ink); box-shadow:0 3px 0 var(--card-line); overflow-wrap:anywhere }
+    .partner-page .feature .cta:hover { background:var(--card-button-hover) }
     .partner-page .referral-note { margin:20px 0 0; color:var(--muted); font-size:.875rem }
-    @media(max-width:680px) { .partner-page .cards { grid-template-columns:minmax(0,1fr) } }
+    .partner-page footer { border-top:1px solid #493d23 }
+    @media(max-width:680px) {
+      .partner-page .cards { grid-template-columns:minmax(0,1fr) }
+      .partner-page .partner-logo { block-size:clamp(150px,45vw,218px) }
+      .partner-page .feature .cta { align-self:stretch; text-align:center }
+    }
   </style>
   <script src="/partner-links.js?v=bandstand-affiliate-api-1" defer></script>
 </head>
@@ -39,22 +54,52 @@
       <div class="shell">
         <p class="eyebrow">BandStand Media · Partner referrals</p>
         <h1 id="page-title">Build the show. Run the program.</h1>
-        <p class="lead">Pick the tool that fits your work. Follow either link to see current features and plans on the product’s website.</p>
+        <p class="lead">Writing music and plotting a field show? Start with Écriture. Managing the band, from rosters to trips? Start with Podiumora.</p>
       </div>
     </section>
     <section class="shell section" aria-label="Explore both products">
       <div class="cards">
-        <article class="feature">
-          <p class="eyebrow">Music &amp; drill design</p>
-          <h2>Écriture</h2>
-          <p>Write and arrange music, design field formations, and see how your show moves before the first rehearsal.</p>
-          <a class="cta" data-partner-destination="ecriture" href="https://getecriture.com/#pricing" rel="sponsored noreferrer">Explore Écriture</a>
+        <article class="feature partner-ecriture" aria-labelledby="ecriture-title">
+          <div class="partner-logo">
+            <!-- Official Écriture homepage crest: getecriture.com/images/homepage/ecriture-official-logo.jpg -->
+            <img src="/images/partners/ecriture.jpg" alt="" width="1536" height="1024">
+          </div>
+          <div class="partner-content">
+            <p class="eyebrow">Music arranging &amp; drill design</p>
+            <h2 id="ecriture-title">Écriture</h2>
+            <p>A creative workspace for arrangers and drill designers. Write the music, plan where performers move, and see the show take shape before rehearsal.</p>
+            <ul class="partner-points">
+              <li>Write and arrange music or import an existing score.</li>
+              <li>Map formations and transitions on the field.</li>
+              <li>Preview the drill before teaching it to performers.</li>
+            </ul>
+            <div class="partner-offer">
+              <strong>Standalone paid plans</strong>
+              <p>Choose Arranger for individual work or Band Director Enterprise for a team. Check Écriture for current pricing.</p>
+            </div>
+            <a class="cta" data-partner-destination="ecriture" href="https://getecriture.com/#pricing" rel="sponsored noreferrer">View Écriture plans</a>
+          </div>
         </article>
-        <article class="feature">
-          <p class="eyebrow">Band program management</p>
-          <h2>Podiumora</h2>
-          <p>Give directors and staff one place to organize their program, from classroom resources and rehearsals to events.</p>
-          <a class="cta" data-partner-destination="podiumora" href="https://lepodium.site/account?mode=signup" rel="sponsored noreferrer">Explore Podiumora</a>
+        <article class="feature partner-podiumora" aria-labelledby="podiumora-title">
+          <div class="partner-logo">
+            <!-- Brittiney’s published Podiumora brand art: brittineyrandolph.org/images/brands/podiumora.webp -->
+            <img src="/images/partners/podiumora.webp" alt="" width="850" height="478">
+          </div>
+          <div class="partner-content">
+            <p class="eyebrow">Band program management</p>
+            <h2 id="podiumora-title">Podiumora</h2>
+            <p>A home base for band directors and staff. Run rehearsals, organize student and program information, and keep the business of running a band in one place.</p>
+            <ul class="partner-points">
+              <li>Manage rosters, attendance, schedules, and rehearsals.</li>
+              <li>Plan events and trips and collect permission forms.</li>
+              <li>Track equipment, budgets, and classroom resources.</li>
+            </ul>
+            <div class="partner-offer">
+              <strong>14-day free trial on Podiumora plans</strong>
+              <p>Paid billing starts after the trial unless you cancel. An active Podiumora Enterprise subscription includes Écriture Enterprise when you connect your accounts.</p>
+            </div>
+            <a class="cta" data-partner-destination="podiumora" href="https://lepodium.site/account?mode=signup" rel="sponsored noreferrer">Choose a Podiumora plan</a>
+          </div>
         </article>
       </div>
       <p class="referral-note">These are partner referral links. We count clicks on this page. If you purchase, the referring partner may earn a commission.</p>
