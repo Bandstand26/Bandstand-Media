@@ -5,6 +5,21 @@
   const button = form.querySelector("button");
   const type = "district_quote_v1";
   const keys = ["districtName","contactName","email","region","product","schoolCount","notes"];
+  const params = new URLSearchParams(location.search);
+  const refs = params.getAll("ref");
+  const ref = refs.length === 1 && /^[A-Za-z0-9_-]{1,64}$/.test(refs[0]) ? refs[0] : "";
+  const products = new Map([["ecriture","Écriture"], ["podiumora","Podiumora"]]);
+  const selected = params.getAll("quote");
+  if (selected.length === 1 && products.has(selected[0])) {
+    form.elements.namedItem("product").value = products.get(selected[0]);
+  }
+  if (ref) {
+    for (const link of document.querySelectorAll("a[data-quote-product]")) {
+      const target = new URL(link.href);
+      target.searchParams.set("ref", ref);
+      link.href = target.href;
+    }
+  }
   let fingerprint = "", requestId = "";
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -16,8 +31,7 @@
     try {
       const data = new FormData(form);
       const answers = Object.fromEntries(keys.map(key => [key, String(data.get(key) || "").trim()]));
-      const refs = new URLSearchParams(location.search).getAll("ref");
-      if (refs.length === 1 && /^[A-Za-z0-9_-]{1,64}$/.test(refs[0])) answers.referralCode = refs[0];
+      if (ref) answers.referralCode = ref;
       const next = JSON.stringify(answers);
       if (next !== fingerprint) {
         requestId = crypto.randomUUID();
