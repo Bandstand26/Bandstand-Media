@@ -1,0 +1,104 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: BandStand Media shared affiliate workspace and click aggregates
+Parameters:
+  ExistingApiId:
+    Type: String
+    AllowedValues: ['6pnfk4d1eb']
+  ExistingAuthorizerId:
+    Type: String
+    AllowedPattern: '^[a-zA-Z0-9]+$'
+  OwnerSub:
+    Type: String
+    AllowedPattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+  OwnerClientId:
+    Type: String
+    AllowedValues: ['4bsrumhbfn8ne7mo56a8obnq3t']
+Resources:
+  AffiliateTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+      SSESpecification: {SSEEnabled: true}
+  AffiliateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: affiliate_crm.handler
+      Runtime: python3.12
+      Timeout: 12
+      MemorySize: 256
+      Environment:
+        Variables:
+          AFFILIATE_TABLE: !Ref AffiliateTable
+          AFFILIATE_OWNER_SUB: !Ref OwnerSub
+          AFFILIATE_CLIENT_ID: !Ref OwnerClientId
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ['dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem']
+              Resource: !GetAtt AffiliateTable.Arn
+  AffiliateIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ExistingApiId
+      IntegrationType: AWS_PROXY
+      IntegrationMethod: POST
+      PayloadFormatVersion: '2.0'
+      IntegrationUri: !GetAtt AffiliateFunction.Arn
+  AffiliateGet:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: AffiliateGetInvoke
+    Properties:
+      ApiId: !Ref ExistingApiId
+      RouteKey: GET /admin/affiliates
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ExistingAuthorizerId
+      Target: !Sub 'integrations/${AffiliateIntegration}'
+  AffiliatePost:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: AffiliatePostInvoke
+    Properties:
+      ApiId: !Ref ExistingApiId
+      RouteKey: POST /admin/affiliates
+      AuthorizationType: JWT
+      AuthorizerId: !Ref ExistingAuthorizerId
+      Target: !Sub 'integrations/${AffiliateIntegration}'
+  AffiliateClick:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: AffiliateClickInvoke
+    Properties:
+      ApiId: !Ref ExistingApiId
+      RouteKey: POST /affiliate-click
+      AuthorizationType: NONE
+      Target: !Sub 'integrations/${AffiliateIntegration}'
+  AffiliateGetInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AffiliateFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ExistingApiId}/*/GET/admin/affiliates'
+  AffiliatePostInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AffiliateFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ExistingApiId}/*/POST/admin/affiliates'
+  AffiliateClickInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AffiliateFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ExistingApiId}/*/POST/affiliate-click'

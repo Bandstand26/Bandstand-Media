@@ -22,7 +22,7 @@ out.links[1].events.auxclick({button:1});
 assert.equal(out.requests.length,2,"middle click counts");
 for(let i=0;i<out.requests.length;i++){
  const {url,options}=out.requests[i];
- assert.equal(url,"https://wcagkqfohj.execute-api.us-east-2.amazonaws.com/affiliate-click","fixed API");
+ assert.equal(url,"https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com/affiliate-click","fixed API");
  assert(options.mode==="no-cors"&&options.keepalive&&options.credentials==="omit"&&options.headers["Content-Type"]==="text/plain","best effort, credential-free");
  assert.equal(options.body,JSON.stringify({code:"BAND_Test-86",product:rawLinks[i][0]}),"only accepted code and product");
 }
