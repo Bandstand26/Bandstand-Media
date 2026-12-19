@@ -8,11 +8,13 @@ import secrets
 from datetime import datetime, timezone
 
 CODE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+INVITE_EMAIL = re.compile(r"[a-z0-9][a-z0-9._+%'-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)+")
 PAYMENT = re.compile(r"pi_[A-Za-z0-9]{8,80}")
 PRODUCTS = {"ecriture": "ecritureClicks", "podiumora": "podiumoraClicks"}
 ORIGIN = "https://bandstandmedia.org"
 PARTITION = "PROGRAM"
 _table = None
+_idp = None
 
 
 def db():
@@ -109,6 +111,7 @@ def list_workspace():
     for row in records:
         if row["sk"].startswith("PARTNER#"):
             partners.append(dict(code=row["sk"][8:], name=row["name"], active=row["active"],
+                                 inviteStatus=row.get("inviteStatus", "not_sent"),
                                  clicks={p: int(row.get(field, 0)) for p, field in PRODUCTS.items()}))
         elif row["sk"].startswith("SALE#"):
             sales.append(dict(payment=row["sk"][5:], code=row["code"], product=row["product"],
@@ -122,8 +125,86 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def idp():
+    global _idp
+    if _idp is None:
+        import boto3
+        from botocore.config import Config
+        # An ambiguous result must be checked by the owner, not automatically retried.
+        _idp = boto3.client("cognito-idp", config=Config(
+            connect_timeout=2, read_timeout=5, retries={"total_max_attempts": 1}
+        ))
+    return _idp
+
+
+def provider_error(exc):
+    return getattr(exc, "response", {}).get("Error", {}).get("Code")
+
+
+def invite(obj):
+    code, raw = obj.get("code"), obj.get("email")
+    if not valid(code, CODE) or not isinstance(raw, str) or obj.get("ownerConfirmed") is not True:
+        raise ValueError()
+    email = raw.strip().lower()
+    if not 3 <= len(email) <= 254 or ".." in email or not INVITE_EMAIL.fullmatch(email):
+        raise ValueError()
+    pool = os.environ.get("AFFILIATE_INVITE_POOL_ID")
+    if not pool:
+        return reply(503, {"message": "Affiliate invitations are not configured."})
+    partner_key = key("PARTNER#", code)
+    table = db()
+    partner = table.get_item(Key=partner_key, ConsistentRead=True).get("Item")
+    if not partner or partner.get("active") is not True:
+        return reply(409, {"code": "partner_inactive", "message": "Choose an active partner."})
+    attempt = secrets.token_hex(16)
+    try:
+        table.update_item(Key=partner_key,
+                          UpdateExpression="SET #state = :sending, inviteAttempt = :attempt",
+                          ConditionExpression="attribute_exists(sk) AND active = :enabled AND attribute_not_exists(#state)",
+                          ExpressionAttributeNames={"#state": "inviteStatus"},
+                          ExpressionAttributeValues={":sending": "sending", ":enabled": True, ":attempt": attempt})
+    except Exception as exc:
+        if not is_conflict(exc):
+            raise
+        return reply(409, {"code":"invite_already_started",
+                           "message":"An invite for this partner was already started. Check before retrying."})
+    try:
+        idp().admin_create_user(
+            UserPoolId=pool, Username=email, DesiredDeliveryMediums=["EMAIL"], ForceAliasCreation=False,
+            UserAttributes=[{"Name":"email","Value":email}, {"Name":"custom:partner_code","Value":code}],
+        )
+    except Exception as exc:
+        if provider_error(exc) not in {"UsernameExistsException", "AliasExistsException"}:
+            # Retain the lock: the user may have been created even if the response was lost.
+            return reply(503, {"message": "Could not confirm the email. Check the affiliate user pool before retrying."})
+        try:
+            table.update_item(Key=partner_key,
+                              UpdateExpression="REMOVE #state, inviteAttempt",
+                              ConditionExpression="#state = :sending AND inviteAttempt = :attempt",
+                              ExpressionAttributeNames={"#state": "inviteStatus"},
+                              ExpressionAttributeValues={":sending": "sending", ":attempt": attempt})
+        except Exception as unlock_error:
+            logging.getLogger(__name__).error("affiliate invite duplicate lock review required kind=%s",
+                                              type(unlock_error).__name__)
+        return reply(409, {"code":"already_invited","message":"This email already has an affiliate account."})
+    try:
+        table.update_item(Key=partner_key,
+                          UpdateExpression="SET #state = :submitted REMOVE inviteAttempt",
+                          ConditionExpression="#state = :sending AND inviteAttempt = :attempt",
+                          ExpressionAttributeNames={"#state": "inviteStatus"},
+                          ExpressionAttributeValues={":sending": "sending", ":submitted": "submitted",
+                                                     ":attempt": attempt})
+    except Exception as exc:
+        # The request was accepted even if the status write failed. The original
+        # lock remains, so the same partner will not be invited again.
+        logging.getLogger(__name__).error("affiliate invite status update failed kind=%s", type(exc).__name__)
+    return reply(201, {"invited": True})
+
+
 def write(obj):
     action = obj.get("action")
+    if action == "invite":
+        return invite(obj)
     if action == "partner":
         name = obj.get("name")
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 100 or any(ord(c) < 32 for c in name):
