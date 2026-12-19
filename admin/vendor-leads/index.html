@@ -10,11 +10,16 @@
 *{box-sizing:border-box}body{margin:0;background:#080808;color:#f5f2e9;font-family:Inter,Arial,sans-serif}.shell{max-width:1240px;margin:auto;padding:32px 22px 70px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:1px solid #6c562e;padding-bottom:20px}.brand{font-weight:900;letter-spacing:.12em}.brand span,.gold{color:#d4af37}.kicker{color:#d4af37;font-size:12px;letter-spacing:.18em;font-weight:800;text-transform:uppercase}h1{font-size:clamp(32px,5vw,52px);margin:12px 0}.muted{color:#aaa;line-height:1.6}.panel,.stat,.lead{background:#111;border:1px solid #332b1c;border-radius:12px;padding:18px}.panel{max-width:620px;margin:65px auto;padding:32px}.btn{background:#d4af37;color:#090909;border:0;border-radius:6px;padding:11px 16px;font-weight:800;cursor:pointer}.btn.alt{background:#1b1b1b;color:#e5c66e;border:1px solid #80652f}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:28px 0}.stat strong{display:block;font-size:30px;color:#e0bc61}.stat span,.meta{color:#aaa;font-size:13px}.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.toolbar input,.toolbar select,.lead select{background:#101010;color:#fff;border:1px solid #65512e;border-radius:6px;padding:11px;min-width:180px}.list{display:grid;gap:12px}.lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px}.lead h3{margin:8px 0;font-size:19px}.meta{line-height:1.9}.actions{display:flex;flex-direction:column;gap:9px;min-width:180px}.pill{display:inline-block;border:1px solid #80652f;color:#e2c16c;border-radius:30px;padding:4px 9px;font-size:11px;font-weight:700}#notice{min-height:24px;color:#e2c16c}.empty{padding:30px;text-align:center;color:#aaa}@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lead{grid-template-columns:1fr}.actions{min-width:0}.top{align-items:flex-start;flex-direction:column}}
 [hidden]{display:none!important}.toolbar label{display:grid;gap:4px;min-width:0;color:#e6d2a7;font-size:.875rem}.lead h3{overflow-wrap:anywhere}.lead details{margin-top:.75rem}.lead summary{cursor:pointer;color:#f4d889;width:fit-content}.answers{display:grid;grid-template-columns:minmax(6rem,1fr) minmax(0,2fr);gap:.4rem 1rem;margin:.75rem 0 0}.answers dt{color:#e3c47d}.answers dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.lead strong{color:inherit}.lead .meta{overflow-wrap:anywhere}.btn:disabled{opacity:.45;cursor:not-allowed}#programWarning{color:#f6d99a}.toolbar{align-items:end}
 @media(max-width:530px){.answers{grid-template-columns:minmax(0,1fr);gap:.2rem}.answers dd{margin-bottom:.35rem}.toolbar label,.toolbar button{width:100%}}
+[aria-current="page"]{background:#d4af37!important;color:#090909!important}.workspace-nav{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}.workspace-nav button{min-height:44px}.affiliate-panel{width:min(100%,900px);margin:26px 0}.heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.affiliate-panel h2{font-size:clamp(28px,5vw,44px);margin:0}.affiliate-panel form,.affiliate-panel details,.affiliate-panel .crm-records li{display:grid;gap:10px;background:#111;border:1px solid #66512d;border-radius:10px;padding:clamp(12px,3vw,20px);min-width:0}.affiliate-panel form button,.affiliate-panel .crm-records button{justify-self:start;min-height:44px}.affiliate-panel label{font-weight:700;color:#efe0b9}.affiliate-panel :is(input:not([type="checkbox"]),select){width:100%;min-width:0;background:#181818;color:#fff;border:1px solid #8a7141;border-radius:6px;padding:11px;font:inherit}.affiliate-panel input[type="checkbox"]{accent-color:#e5c66e}.affiliate-panel details summary{cursor:pointer;color:#edd089;font-weight:700}.affiliate-panel details form{border:0;padding:16px 0 0}.affiliate-panel .crm-records{padding:0;display:grid;gap:10px}.affiliate-panel .crm-records li{overflow-wrap:anywhere}.affiliate-panel :focus-visible,.workspace-nav button:focus-visible{outline:3px solid #fff;outline-offset:3px}.affiliate-panel p{line-height:1.55}.affiliate-panel [role="status"]:empty{display:none}
 </style>
 </head>
 <body><main class="shell">
 <header class="top"><div class="brand">BANDSTAND <span>MEDIA</span><div class="kicker">Private administration</div></div><button class="btn alt" id="signOut" hidden>Sign out</button></header>
 <section id="login" class="panel"><p class="kicker">Restricted administrator access</p><h1>Submissions Inbox</h1><p class="muted">This workspace is restricted to the authorized BandStand Media administrator. Public account creation is disabled.</p><p class="muted" id="authMessage">Checking secure sign-in configuration…</p><button class="btn" id="signIn" hidden>Sign in with administrator email</button></section>
+<nav id="workspaceNav" class="workspace-nav" aria-label="Owner workspace" hidden>
+<button id="inboxView" class="btn alt" type="button" aria-controls="dashboard">Submissions Inbox</button>
+<button id="affiliatesView" class="btn alt" type="button" aria-controls="crm-affiliates">Affiliates</button>
+</nav>
 <section id="dashboard" hidden><p class="kicker">BandStand Media · Form submissions</p><h1>Submissions Inbox</h1><p class="muted">See who submitted each form, what they entered, and when it arrived.</p>
 <div class="stats"><div class="stat"><strong id="total">0</strong><span>Total submissions</span></div><div class="stat"><strong id="food">0</strong><span>Food vendors</span></div><div class="stat"><strong id="program">0</strong><span>Program interest</span></div><div class="stat"><strong id="unknown">0</strong><span>Source unknown</span></div></div>
 <div class="toolbar">
@@ -27,21 +32,84 @@
 <button class="btn alt" id="export" type="button" disabled>Export shown vendor leads</button>
 </div>
 <p id="programWarning" hidden></p><p id="notice" role="status" aria-live="polite"></p><div id="leads" class="list"><div class="empty">Loading submissions…</div></div></section>
+      <section class="affiliate-panel" id="crm-affiliates" aria-labelledby="affiliate-title" hidden>
+        <div class="heading-row"><h2 id="affiliate-title">Affiliates</h2>
+          <button id="affiliate-refresh" type="button" class="btn alt">Refresh affiliates</button></div>
+        <p>One shareable link per partner, with a choice of Écriture or Podiumora.</p>
+        <p class="muted">Outbound clicks include repeat clicks and aren’t sales. Sales below are entered by you after checking Stripe. This workspace does not send money.</p>
+        <form id="affiliate-partner-form" autocomplete="off">
+          <label for="affiliate-name">Partner name</label>
+          <input id="affiliate-name" maxlength="100" required>
+          <button class="btn" type="submit">Create partner link</button>
+        </form>
+        <p id="affiliate-status" class="gold" role="status" aria-live="polite"></p>
+        <div id="affiliate-output"></div>
+        <details>
+          <summary>Record a confirmed Stripe sale</summary>
+          <form id="affiliate-sale-form" autocomplete="off">
+            <label for="affiliate-code">Partner</label>
+            <select id="affiliate-code" required></select>
+            <label for="affiliate-product">Product charged</label>
+            <select id="affiliate-product" required>
+              <option value="ecriture">Écriture</option><option value="podiumora">Podiumora</option>
+            </select>
+            <label for="affiliate-payment">Stripe Payment Intent ID</label>
+            <input id="affiliate-payment" maxlength="83" pattern="pi_[A-Za-z0-9]{8,80}" placeholder="pi_…" required>
+            <p class="muted">Enter each payment once. If Podiumora includes Écriture access, record only the Podiumora payment.</p>
+            <label><input id="affiliate-confirmed" type="checkbox" required>
+              I checked in Stripe that this payment succeeded and confirmed the referral.</label>
+            <button class="btn" type="submit">Record sale</button>
+          </form>
+        </details>
+      </section>
 </main>
 <script src="./auth-config.js"></script>
 <script src="./inbox.js?v=20261209-questionnaire"></script>
+<script src="./affiliates.js?v=1"></script>
 <script>
 (function(){
 "use strict";
-var API="https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com",ALLOWED="fansb2270@gmail.com",cfg=window.BANDSTAND_ADMIN_AUTH||{},token="";
+var API="https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com",ALLOWED="fansb2270@gmail.com",cfg=window.BANDSTAND_ADMIN_AUTH||{},token="",authGeneration=0,inboxLoaded=false,activeView="";
 function el(id){return document.getElementById(id)}
 function b64(bytes){return btoa(String.fromCharCode.apply(null,new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function claims(jwt){try{return JSON.parse(atob(jwt.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")))}catch(e){return null}}
-function note(s){el("notice").textContent=s}
-function clean(){token="";inbox.clear();el("dashboard").hidden=true;el("signOut").hidden=true;el("login").hidden=false}
+function clearInbox(){
+inbox.clear();el("search").value="";
+["type","status"].forEach(function(id){el(id).value="all"});
+[["role","All roles"],["interest","All interests"]].forEach(function(pair){el(pair[0]).replaceChildren(new Option(pair[1],"all"));el(pair[0]).value="all"});
+["total","food","program","unknown"].forEach(function(id){el(id).textContent="0"});
+el("export").textContent="Export shown vendor leads";
+}
+function clean(){authGeneration++;token="";inboxLoaded=false;activeView="";clearInbox();affiliates?.clear();
+["dashboard","crm-affiliates","workspaceNav","signOut"].forEach(function(id){el(id).hidden=true});
+el("inboxView").removeAttribute("aria-current");el("affiliatesView").removeAttribute("aria-current");
+el("login").hidden=false}
+function targetView(){return location.hash==="#affiliates"?"affiliates":"inbox"}
+function showView(view){
+if(!token||activeView===view)return;
+activeView=view;
+el("dashboard").hidden=view!=="inbox";el("crm-affiliates").hidden=view!=="affiliates";
+const selected=el(view==="affiliates"?"affiliatesView":"inboxView");
+const other=el(view==="affiliates"?"inboxView":"affiliatesView");
+selected.setAttribute("aria-current","page");other.removeAttribute("aria-current");
+if(view==="affiliates"){
+if(!affiliates){el("affiliate-status").textContent="The affiliate view could not load. Refresh and sign in again.";return}
+affiliates.mount(api,function(error){if(error.http!==401&&error.http!==403)return false;clean();el("authMessage").textContent="Please sign in again to view affiliates.";return true});
+affiliates.load();
+}else{
+affiliates?.clear();
+if(!inboxLoaded){inboxLoaded=true;inbox.load()}
+}
+}
+function navigate(view){
+if(!token)return;
+history.replaceState({},"",cfg.redirectUri+(view==="affiliates"?"#affiliates":""));
+showView(view)
+}
 function authUrl(){
 var verifier=b64(crypto.getRandomValues(new Uint8Array(32)));
 sessionStorage.setItem("bs_admin_verifier",verifier);
+sessionStorage.setItem("bs_admin_view",targetView());
 return crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)).then(function(hash){
 var state=b64(crypto.getRandomValues(new Uint8Array(24)));sessionStorage.setItem("bs_admin_state",state);
 var u=new URL("/oauth2/authorize",cfg.domain);
@@ -49,21 +117,28 @@ u.search=new URLSearchParams({client_id:cfg.clientId,response_type:"code",scope:
 });
 }
 function api(path,opts){
-opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{Authorization:"Bearer "+token,"Content-Type":"application/json"});
-return fetch(API+path,opts).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.message||"Request failed");return d})});
+if(!token)return Promise.reject(Object.assign(Error("Administrator sign-in required"),{http:401}));
+opts=Object.assign({},opts,{cache:"no-store",credentials:"omit"});
+opts.headers=Object.assign({},opts.headers||{},{Authorization:"Bearer "+token,"Content-Type":"application/json"});
+return fetch(API+path,opts).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok){const error=Error(d.message||"Request failed");error.http=r.status;throw error}return d})});
 }
 var inbox=window.BandStandInbox.create(document, api);
-function load(){return inbox.load()}
-function login(code,state){
-if(state!==sessionStorage.getItem("bs_admin_state"))throw Error("Sign-in state validation failed.");
+var affiliates=window.BandStandAffiliates;
+async function login(code,state){
+const pending=authGeneration, preferred=sessionStorage.getItem("bs_admin_view")==="affiliates"?"affiliates":"inbox";
+if(!state||state!==sessionStorage.getItem("bs_admin_state"))throw Error("Sign-in state validation failed.");
 var body=new URLSearchParams({grant_type:"authorization_code",client_id:cfg.clientId,code:code,redirect_uri:cfg.redirectUri,code_verifier:sessionStorage.getItem("bs_admin_verifier")});
-return fetch(cfg.domain+"/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body}).then(function(r){if(!r.ok)throw Error("Administrator sign-in failed.");return r.json()}).then(function(t){var c=claims(t.id_token);if(!c||String(c.email||"").toLowerCase()!==ALLOWED||c.email_verified!==true)throw Error("This email is not authorized.");token=t.id_token;sessionStorage.removeItem("bs_admin_state");sessionStorage.removeItem("bs_admin_verifier");history.replaceState({},"",cfg.redirectUri);el("login").hidden=true;el("dashboard").hidden=false;el("signOut").hidden=false;load()});
+return fetch(cfg.domain+"/oauth2/token",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body}).then(function(r){if(!r.ok)throw Error("Administrator sign-in failed.");return r.json()}).then(function(t){if(pending!==authGeneration)return;var c=claims(t.id_token);if(!c||String(c.email||"").toLowerCase()!==ALLOWED||c.email_verified!==true)throw Error("This email is not authorized.");token=t.id_token;sessionStorage.removeItem("bs_admin_state");sessionStorage.removeItem("bs_admin_verifier");sessionStorage.removeItem("bs_admin_view");el("login").hidden=true;el("workspaceNav").hidden=false;el("signOut").hidden=false;navigate(preferred)});
 }
 el("signIn").addEventListener("click",function(){authUrl().then(function(u){location.href=u}).catch(function(e){el("authMessage").textContent=e.message})});
-el("signOut").addEventListener("click",function(){clean();if(cfg.domain){var u=new URL("/logout",cfg.domain);u.search=new URLSearchParams({client_id:cfg.clientId,logout_uri:cfg.logoutUri}).toString();location.href=u.toString()}});
+el("inboxView").addEventListener("click",function(){navigate("inbox")});
+el("affiliatesView").addEventListener("click",function(){navigate("affiliates")});
+addEventListener("hashchange",function(){showView(targetView())});
+addEventListener("pagehide",clean);
+el("signOut").addEventListener("click",function(){clean();["bs_admin_view","bs_admin_state","bs_admin_verifier"].forEach(function(key){sessionStorage.removeItem(key)});if(cfg.domain){var u=new URL("/logout",cfg.domain);u.search=new URLSearchParams({client_id:cfg.clientId,logout_uri:cfg.logoutUri}).toString();location.href=u.toString()}});
 
 if(!cfg.domain||!cfg.clientId){el("authMessage").textContent="Secure administrator sign-in is not configured yet. No submissions are exposed.";return}
 el("authMessage").textContent="Only "+ALLOWED+" is authorized. Public account creation is disabled.";el("signIn").hidden=false;
-var p=new URLSearchParams(location.search);if(p.get("code"))login(p.get("code"),p.get("state")).catch(function(e){el("authMessage").textContent=e.message;history.replaceState({},"",cfg.redirectUri)});
+var p=new URLSearchParams(location.search);if(p.get("code"))login(p.get("code"),p.get("state")).catch(function(e){el("authMessage").textContent=e.message;["bs_admin_view","bs_admin_state","bs_admin_verifier"].forEach(function(key){sessionStorage.removeItem(key)});history.replaceState({},"",cfg.redirectUri)});
 })();
 </script></body></html>
