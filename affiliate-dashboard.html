@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>Affiliate Dashboard | BandStand Media</title>
+  <link rel="stylesheet" href="/seo-landing.css">
+  <style>
+    [hidden]{display:none!important}
+    body{--gold:#f3cc7d}
+    .portal-nav{flex-wrap:wrap}
+    .portal-nav img{width:clamp(44px,9vw,66px)}
+    main.shell{max-width:960px;padding-block:clamp(30px,6vw,72px)}
+    main h1,main h2{font-family:Inter,Arial,sans-serif;font-weight:800;letter-spacing:-.035em;text-transform:none}
+    main h1{font-size:clamp(2rem,7vw,4rem);overflow-wrap:anywhere}
+    main h2{font-size:clamp(1.2rem,4vw,1.7rem);margin:0 0 10px}
+    .portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-block:24px}
+    .portal-grid dl{display:grid;gap:4px;margin:0}
+    .portal-grid dl>div{display:flex;justify-content:space-between;gap:9px;border-top:1px solid #65512e;padding:5px 0}
+    .portal-grid dd{font-weight:800;margin:0;color:var(--gold)}
+    .portal-grid dt,.portal-note{color:var(--muted)}
+    .portal-link{display:flex;flex-wrap:wrap;align-items:flex-end;gap:9px;margin:16px 0 24px}
+    .portal-link label{display:grid;gap:5px;min-width:0;flex:1 1 245px}
+    .portal-link input{width:100%;background:#14120e;color:#fff;border:1px solid #8a7141;border-radius:6px;min-height:44px;padding:8px;font:inherit}
+    .portal-button{background:#f3cc7d;color:#17120b;border:1px solid #f3cc7d;border-radius:6px;padding:8px 14px;min-height:44px;font:inherit;font-weight:800;cursor:pointer}
+    .portal-button.secondary{background:#171410;color:#f3cc7d}
+    .portal-button:disabled{cursor:wait;opacity:.58}
+    :is(button,input,a):focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .portal-sales{display:grid;gap:9px;list-style:none;padding:0}
+    .portal-sales li{display:grid;grid-template-columns:1fr 1.3fr 1.1fr;gap:9px;padding:10px 13px;border:1px solid #65512e;border-radius:7px}
+    .portal-sales li span{color:var(--muted)}
+    .portal-sales li strong{overflow-wrap:anywhere}
+    .portal-status:empty{margin:0;display:none}
+    .portal-status{color:#f3cc7d}
+    .portal-footer{border-top:1px solid #493d23}
+    @media(max-width:600px){.portal-grid{grid-template-columns:1fr}.portal-sales li{grid-template-columns:1fr;gap:0}}
+  </style>
+  <script src="/affiliate-dashboard.js?v=1" defer></script>
+</head>
+<body>
+  <header><nav class="shell portal-nav" aria-label="Main navigation">
+    <a class="brand" href="/"><img src="/images/bandstand-media-logo.webp" alt="" width="768" height="768">BandStand Media</a>
+    <button id="portal-signout" class="portal-button secondary" type="button" hidden>Sign out</button>
+  </nav></header>
+  <main class="shell">
+    <p class="eyebrow">BandStand Media · Invite-only</p>
+    <h1>Affiliate Dashboard</h1>
+    <section id="portal-login" aria-label="Affiliate sign-in">
+      <p class="lead">Sign in with the email you were invited with to see your Écriture and Podiumora referrals.</p>
+      <button id="portal-signin" class="portal-button" type="button" hidden>Sign in as an affiliate</button>
+      <noscript><p>Turn on JavaScript to sign in and see your referral sales.</p></noscript>
+    </section>
+    <p id="portal-status" class="portal-status" role="status" aria-live="polite"></p>
+    <section id="portal-report" aria-labelledby="portal-name" hidden>
+      <h2 id="portal-name" tabindex="-1"></h2>
+      <p class="portal-note">Only sales confirmed by BandStand Media are shown. Payout status reflects what BandStand records, not a transfer from this page.</p>
+      <div class="portal-link">
+        <label for="portal-link">Your shareable referral link<input id="portal-link" type="url" autocomplete="off" readonly></label>
+        <button id="portal-copy" class="portal-button secondary" type="button">Copy link</button>
+      </div>
+      <div class="portal-grid" id="portal-totals" aria-label="All-time referral totals"></div>
+      <h2>Recent confirmed sales</h2>
+      <p class="portal-note">Showing up to your 100 most recent recorded sales. Counts above are all time.</p>
+      <p id="portal-empty" class="portal-note" hidden>No confirmed sales have been recorded for your referral link yet.</p>
+      <ul id="portal-sales" class="portal-sales" aria-label="Confirmed affiliate sales"></ul>
+    </section>
+  </main>
+  <footer class="shell portal-footer"><a href="/privacy.html">Privacy Policy</a></footer>
+</body>
+</html>
