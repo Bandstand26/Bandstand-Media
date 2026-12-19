@@ -1,7 +1,7 @@
 import json
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import affiliate_crm as service
 
@@ -43,6 +43,19 @@ class Table:
             row[field] = row.get(field, 0) + ExpressionAttributeValues[":one"]
         elif UpdateExpression.startswith("SET active"):
             row["active"] = ExpressionAttributeValues[":enabled"]
+        elif UpdateExpression.startswith("SET #state = :sending"):
+            if "inviteStatus" in row or not row["active"]:
+                raise Conditional
+            row["inviteStatus"] = "sending"
+            row["inviteAttempt"] = ExpressionAttributeValues[":attempt"]
+        elif "REMOVE inviteAttempt" in UpdateExpression or UpdateExpression.startswith("REMOVE #state"):
+            if row.get("inviteStatus") != "sending" or row.get("inviteAttempt") != ExpressionAttributeValues[":attempt"]:
+                raise Conditional
+            del row["inviteAttempt"]
+            if ":submitted" in ExpressionAttributeValues:
+                row["inviteStatus"] = "submitted"
+            else:
+                del row["inviteStatus"]
         else:
             if "payoutAt" in row:
                 raise Conditional
@@ -116,6 +129,54 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(self.call(data=data)[0],409)
         _, record = self.call("GET /admin/affiliates")
         self.assertTrue(record["sales"][0]["payoutAt"])
+
+    def test_invites_require_owner_review_and_active_partner(self):
+        code = self.new_partner()
+        data = {"action":"invite","code":code,"email":"invitee@example.invalid","ownerConfirmed":True}
+        with patch.object(service, "idp") as idp, patch.dict(os.environ, AFFILIATE_INVITE_POOL_ID="invites-pool"):
+            self.assertEqual(self.call(data=data, sub="someone-else")[0], 403)
+            self.assertEqual(self.call(data={**data,"ownerConfirmed":False})[0], 400)
+            self.assertEqual(self.call(data={**data,"email":"bad<input>@example.invalid"})[0], 400)
+            self.call(data={"action":"status","code":code,"active":False})
+            self.assertEqual(self.call(data=data), (409, {"code":"partner_inactive","message":"Choose an active partner."}))
+            idp.assert_not_called()
+
+    def test_invite_one_partner_one_send_with_exact_recipient(self):
+        code = self.new_partner()
+        data = {"action":"invite","code":code,"email":" First+Work@Example.invalid ","ownerConfirmed":True}
+        with patch.object(service, "idp", return_value=Mock()) as factory, patch.dict(os.environ, AFFILIATE_INVITE_POOL_ID="invites-pool"):
+            self.assertEqual(self.call(data=data), (201, {"invited":True}))
+            factory.return_value.admin_create_user.assert_called_once_with(
+                UserPoolId="invites-pool", Username="first+work@example.invalid", DesiredDeliveryMediums=["EMAIL"],
+                ForceAliasCreation=False, UserAttributes=[
+                    {"Name":"email","Value":"first+work@example.invalid"}, {"Name":"custom:partner_code","Value":code}])
+            self.assertEqual(self.call(data={**data,"email":"another@example.invalid"})[1]["code"],"invite_already_started")
+            self.assertEqual(factory.return_value.admin_create_user.call_count,1)
+        _, workspace = self.call("GET /admin/affiliates")
+        self.assertEqual(workspace["partners"][0]["inviteStatus"],"submitted")
+        self.assertNotIn("example.invalid",json.dumps(workspace))
+
+    def test_ambiguous_provider_failure_blocks_retries(self):
+        code = self.new_partner()
+        data = {"action":"invite","code":code,"email":"person@example.invalid","ownerConfirmed":True}
+        with patch.object(service, "idp",return_value=Mock()) as factory, patch.dict(os.environ, AFFILIATE_INVITE_POOL_ID="invites-pool"):
+            factory.return_value.admin_create_user.side_effect = TimeoutError()
+            self.assertEqual(self.call(data=data)[0],503)
+            self.assertEqual(self.call(data=data)[1]["code"],"invite_already_started")
+            self.assertEqual(factory.return_value.admin_create_user.call_count,1)
+        self.assertEqual(self.call("GET /admin/affiliates")[1]["partners"][0]["inviteStatus"], "sending")
+
+    def test_existing_email_is_not_reinvited_or_remapped(self):
+        class Exists(Exception):
+            response = {"Error":{"Code":"UsernameExistsException"}}
+        code = self.new_partner()
+        data = {"action":"invite","code":code,"email":"already@example.invalid","ownerConfirmed":True}
+        with patch.object(service, "idp",return_value=Mock()) as factory, patch.dict(os.environ, AFFILIATE_INVITE_POOL_ID="invites-pool"):
+            factory.return_value.admin_create_user.side_effect = Exists()
+            self.assertEqual(self.call(data=data)[1]["code"],"already_invited")
+            _, workspace = self.call("GET /admin/affiliates")
+            self.assertEqual(workspace["partners"][0]["inviteStatus"],"not_sent")
+        self.assertNotIn("already@example.invalid",json.dumps(self.table.rows))
 
     def test_incomplete_reads_do_not_show_partial_totals(self):
         with patch.object(self.table,"query",return_value={"Items":[],"LastEvaluatedKey":{"pk":"PROGRAM","sk":"next"}}):
