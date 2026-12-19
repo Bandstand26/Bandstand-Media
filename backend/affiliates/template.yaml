@@ -24,9 +24,17 @@ Resources:
       AttributeDefinitions:
         - {AttributeName: pk, AttributeType: S}
         - {AttributeName: sk, AttributeType: S}
+        - {AttributeName: code, AttributeType: S}
       KeySchema:
         - {AttributeName: pk, KeyType: HASH}
         - {AttributeName: sk, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: SalesByPartner
+          KeySchema:
+            - {AttributeName: code, KeyType: HASH}
+          Projection:
+            ProjectionType: INCLUDE
+            NonKeyAttributes: [product, recordedAt, payoutAt]
       PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
       SSESpecification: {SSEEnabled: true}
   AffiliateFunction:
@@ -102,3 +110,130 @@ Resources:
       FunctionName: !Ref AffiliateFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ExistingApiId}/*/POST/affiliate-click'
+  AffiliatePortalPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UserPoolName: bandstand-media-affiliate-portal
+      DeletionProtection: ACTIVE
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+      UsernameAttributes: [email]
+      UsernameConfiguration: {CaseSensitive: false}
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: true
+          TemporaryPasswordValidityDays: 3
+      Schema:
+        - Name: partner_code
+          AttributeDataType: String
+          Mutable: false
+          Required: false
+          StringAttributeConstraints: {MinLength: '1', MaxLength: '64'}
+  AffiliatePortalClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: bandstand-media-affiliate-web
+      UserPoolId: !Ref AffiliatePortalPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: ['https://bandstandmedia.org/affiliate-dashboard.html']
+      LogoutURLs: ['https://bandstandmedia.org/affiliate-dashboard.html']
+      ReadAttributes: ['custom:partner_code']
+      WriteAttributes: [name]
+      AccessTokenValidity: 5
+      IdTokenValidity: 5
+      RefreshTokenValidity: 1
+      TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: days}
+  AffiliatePortalDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: bandstand-affiliates-950725739970
+      UserPoolId: !Ref AffiliatePortalPool
+      ManagedLoginVersion: 1
+  AffiliatePortalAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref ExistingApiId
+      Name: BandStandAffiliatePortal
+      AuthorizerType: JWT
+      IdentitySource: ['$request.header.Authorization']
+      JwtConfiguration:
+        Audience: [!Ref AffiliatePortalClient]
+        Issuer: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${AffiliatePortalPool}'
+  AffiliatePortalFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: affiliate_portal.handler
+      Runtime: python3.12
+      Timeout: 15
+      MemorySize: 256
+      Environment:
+        Variables:
+          AFFILIATE_TABLE: !Ref AffiliateTable
+          AFFILIATE_PORTAL_CLIENT: !Ref AffiliatePortalClient
+          AFFILIATE_PORTAL_ISSUER: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${AffiliatePortalPool}'
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt AffiliateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub '${AffiliateTable.Arn}/index/SalesByPartner'
+  AffiliatePortalIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ExistingApiId
+      IntegrationType: AWS_PROXY
+      IntegrationMethod: POST
+      PayloadFormatVersion: '2.0'
+      IntegrationUri: !GetAtt AffiliatePortalFunction.Arn
+  AffiliatePortalRead:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: AffiliatePortalReadInvoke
+    Properties:
+      ApiId: !Ref ExistingApiId
+      RouteKey: GET /affiliate/me
+      AuthorizationType: JWT
+      AuthorizerId: !Ref AffiliatePortalAuthorizer
+      Target: !Sub 'integrations/${AffiliatePortalIntegration}'
+  AffiliatePortalConfig:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: AffiliatePortalConfigInvoke
+    Properties:
+      ApiId: !Ref ExistingApiId
+      RouteKey: GET /affiliate-portal-config
+      AuthorizationType: NONE
+      Target: !Sub 'integrations/${AffiliatePortalIntegration}'
+  AffiliatePortalReadInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AffiliatePortalFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ExistingApiId}/*/GET/affiliate/me'
+  AffiliatePortalConfigInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AffiliatePortalFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ExistingApiId}/*/GET/affiliate-portal-config'
+Outputs:
+  AffiliatePortalPoolId:
+    Value: !Ref AffiliatePortalPool
+  AffiliatePortalUrl:
+    Value: 'https://bandstandmedia.org/affiliate-dashboard.html'
