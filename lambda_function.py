@@ -45,6 +45,10 @@ MUSIC_EXCHANGE_ROLES = {"Record label", "Independent artist", "DJ", "Producer / 
                         "Songwriter / composer", "Publisher / rights holder", "Artist manager",
                         "Other music professional"}
 MUSIC_EXCHANGE_FIELDS = ("contactName", "profileName", "role", "website", "notes")
+DISTRICT_QUOTE_TYPE = "district_quote_v1"
+DISTRICT_QUOTE_SOURCE = "district_quote"
+DISTRICT_QUOTE_FIELDS = ("districtName", "contactName", "region", "product", "schoolCount",
+                         "notes", "referralCode")
 PROGRAM_DETAILS = (
     "name", "email", "phone", "role", "school", "schoolLevel", "city", "state",
     "programName", "programSize", "interests", "notes",
@@ -290,8 +294,61 @@ def save_music_exchange(body):
         return False
 
 
+def save_district_quote(body):
+    answers = body.get("answers")
+    if not isinstance(answers, dict) or body.get("consent") is not True:
+        raise ValueError("Enter your information and agree to be contacted about the district quote.")
+    request_id = body.get("requestId")
+    if not isinstance(request_id, str) or not re.fullmatch(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", request_id
+    ):
+        raise ValueError("Reload the page and try submitting the district quote request again.")
+
+    def read(field, label, limit, required=False):
+        value = answers.get(field, "")
+        if not isinstance(value, str):
+            raise ValueError(f"Please enter {label}.")
+        return clean_text(value, label, limit, required)
+
+    email = read("email", "your work email", 254, True).lower()
+    if not EMAIL_REGEX.fullmatch(email):
+        raise ValueError("Please enter a valid work email address.")
+    product = read("product", "the product you're interested in", 40, True)
+    if product not in {"Écriture", "Podiumora", "Both", "Not sure yet"}:
+        raise ValueError("Please select one of the product options.")
+    count = read("schoolCount", "the estimated number of schools", 5)
+    if count and (not re.fullmatch(r"[0-9]{1,5}", count) or not 1 <= int(count) <= 10000):
+        raise ValueError("Enter a whole number of schools between 1 and 10,000, or leave it blank.")
+    ref = read("referralCode", "the referral code", 64)
+    if ref and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", ref):
+        raise ValueError("This referral link is invalid.")
+    info = {
+        "contactEmail": email,
+        "contactName": read("contactName", "your name", 100, True),
+        "districtName": read("districtName", "your school district name", 150, True),
+        "region": read("region", "your state or region", 80, True),
+        "product": product, "schoolCount": str(int(count)) if count else "",
+        "notes": read("notes", "your purchasing notes", 750),
+        "referralCode": ref,
+    }
+    fingerprint = hashlib.sha256(
+        json.dumps([request_id, info], sort_keys=True).encode()
+    ).hexdigest()
+    item = {
+        **info, "email": "district-quote#" + fingerprint,
+        "recordType": DISTRICT_QUOTE_SOURCE, "formSource": DISTRICT_QUOTE_SOURCE,
+        "createdAt": int(time.time()), "contactConsent": True,
+        "contactConsentTextVersion": DISTRICT_QUOTE_TYPE,
+    }
+    try:
+        table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
+
+
 def admin_submissions():
-    fields = (*dict.fromkeys((*SUBSCRIBER_DETAILS, *VENDOR_QUESTIONNAIRE_DETAILS, *MUSIC_EXCHANGE_FIELDS)), "email", "contactEmail", "createdAt",
+    fields = (*dict.fromkeys((*SUBSCRIBER_DETAILS, *VENDOR_QUESTIONNAIRE_DETAILS, *MUSIC_EXCHANGE_FIELDS, *DISTRICT_QUOTE_FIELDS)), "email", "contactEmail", "createdAt",
               "recordType", "source", "formSource", "role", "leadStatus")
     records = []
     for item in scan_records(table, fields):
@@ -306,6 +363,10 @@ def admin_submissions():
             answers = {"email": key}
             vendor_key = None
             source = "unknown"
+        elif kind == DISTRICT_QUOTE_SOURCE and source == DISTRICT_QUOTE_SOURCE:
+            answers = {field: item.get(field) for field in DISTRICT_QUOTE_FIELDS}
+            answers["email"] = item.get("contactEmail")
+            vendor_key = None
         elif kind == MUSIC_EXCHANGE_SOURCE and source == MUSIC_EXCHANGE_SOURCE:
             answers = {field: item.get(field) for field in MUSIC_EXCHANGE_FIELDS}
             answers["email"] = item.get("contactEmail")
@@ -515,6 +576,19 @@ def lambda_handler(event, context):
                 "statusCode": 201,
                 "headers": headers,
                 "body": json.dumps({"message": "Thank you. Your food vendor inquiry has been received."}),
+            }
+        if body.get("type") == DISTRICT_QUOTE_TYPE:
+            headers["Cache-Control"] = "no-store"
+            try:
+                save_district_quote(body)
+            except ValueError as error:
+                return {
+                    "statusCode": 400, "headers": headers,
+                    "body": json.dumps({"form": DISTRICT_QUOTE_TYPE, "message": str(error)}),
+                }
+            return {
+                "statusCode": 200, "headers": headers,
+                "body": json.dumps({"accepted": DISTRICT_QUOTE_TYPE}),
             }
         if body.get("type") == MUSIC_EXCHANGE_TYPE:
             try:
