@@ -40,8 +40,26 @@
       .partner-page .partner-logo { block-size:clamp(150px,45vw,218px) }
       .partner-page .feature .cta { align-self:stretch; text-align:center }
     }
+    .quote-card { background:#151313; border:1px solid #6e5834; border-radius:16px; padding:clamp(16px,4vw,32px); box-shadow:0 3px 0 #6e5834,0 12px 28px #0005; }
+    .quote-card h2 { margin:0; color:var(--gold); }
+    .quote-card form { margin-top:20px; }
+    .quote-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .quote-grid label { display:grid; gap:6px; min-width:0; }
+    .quote-card :is(input:not([type=checkbox]),select,textarea) { box-sizing:border-box; width:100%; min-height:44px; border:1px solid #8f7b5b; border-radius:8px; background:#201d1c; color:#fff; padding:10px; font:inherit; color-scheme:dark; }
+    .quote-card textarea { min-height:92px; resize:vertical; }
+    .quote-card :focus-visible, #district-quote-link:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+    .quote-wide { grid-column:1/-1; }
+    .quote-card .quote-consent { display:flex; align-items:baseline; gap:8px; margin:16px 0; }
+    .quote-card .cta { cursor:pointer; font:inherit; font-weight:750; }
+    .quote-card .cta:disabled { opacity:.65; cursor:wait; }
+    .quote-hint { color:var(--muted); font-size:.92rem; }
+    #district-quote-status:not(:empty) { padding-top:12px; }
+    .quote-product-link { align-self:flex-start; color:var(--card-accent); margin-top:14px; text-underline-offset:3px; }
+    #district-quote-link { margin-top:18px; display:inline-block; color:var(--gold); text-decoration:underline; }
+    @media(max-width:640px) { .quote-grid { grid-template-columns:minmax(0,1fr); } }
   </style>
   <script src="/partner-links.js?v=bandstand-affiliate-api-1" defer></script>
+  <script src="/district-quote.js" defer></script>
 </head>
 <body class="partner-page">
   <header>
@@ -55,6 +73,7 @@
         <p class="eyebrow">BandStand Media · Partner referrals</p>
         <h1 id="page-title">Build the show. Run the program.</h1>
         <p class="lead">Writing music and plotting a field show? Start with Écriture. Managing the band, from rosters to trips? Start with Podiumora.</p>
+        <a id="district-quote-link" href="#district-quote">Buying for a district? Request a quote</a>
       </div>
     </section>
     <section class="shell section" aria-label="Explore both products">
@@ -78,6 +97,7 @@
               <p>Choose Arranger for individual work or Band Director Enterprise for a team. Check Écriture for current pricing.</p>
             </div>
             <a class="cta" data-partner-destination="ecriture" href="https://getecriture.com/#pricing" rel="sponsored noreferrer">View Écriture plans</a>
+            <a class="quote-product-link" data-quote-product="ecriture" href="/partners.html?quote=ecriture#district-quote">Request an Écriture quote</a>
           </div>
         </article>
         <article class="feature partner-podiumora" aria-labelledby="podiumora-title">
@@ -99,11 +119,43 @@
               <p>Paid billing starts after the trial unless you cancel. An active Podiumora Enterprise subscription includes Écriture Enterprise when you connect your accounts.</p>
             </div>
             <a class="cta" data-partner-destination="podiumora" href="https://lepodium.site/account?mode=signup" rel="sponsored noreferrer">Choose a Podiumora plan</a>
+            <a class="quote-product-link" data-quote-product="podiumora" href="/partners.html?quote=podiumora#district-quote">Request a Podiumora quote</a>
           </div>
         </article>
       </div>
       <p class="referral-note">These are partner referral links. We count clicks on this page. If you purchase, the referring partner may earn a commission.</p>
       <noscript><p class="referral-note">You can still visit either product, but referral credit requires JavaScript on this page.</p></noscript>
+    </section>
+    <section id="district-quote" class="shell section" aria-labelledby="district-quote-title">
+      <div class="quote-card">
+        <p class="eyebrow">District purchasing</p>
+        <h2 id="district-quote-title">Request a district quote</h2>
+        <p>Planning for one school or several? Tell us what your district needs, and BandStand Media will follow up about pricing and next steps.</p>
+        <noscript><p>Enable JavaScript to send a district quote request.</p></noscript>
+        <form id="district-quote-form" hidden>
+          <div class="quote-grid">
+            <label>School district name <input name="districtName" maxlength="150" autocomplete="organization" required></label>
+            <label>Your name <input name="contactName" maxlength="100" autocomplete="name" required></label>
+            <label>Work email <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+            <label>State or region <input name="region" maxlength="80" autocomplete="address-level1" required></label>
+            <label>What are you interested in?
+              <select name="product" required>
+                <option value="">Select an option</option>
+                <option value="Écriture">Écriture</option><option value="Podiumora">Podiumora</option>
+                <option value="Both">Both products</option><option value="Not sure yet">Not sure yet</option>
+              </select>
+            </label>
+            <label>Estimated number of schools (optional) <input name="schoolCount" type="number" min="1" max="10000" step="1" inputmode="numeric"></label>
+            <label class="quote-wide">Timeline or purchasing needs (optional)
+              <textarea name="notes" maxlength="750" aria-describedby="district-quote-hint" placeholder="For example: Fall rollout, purchase order, or district-wide licensing"></textarea>
+            </label>
+          </div>
+          <p class="quote-hint" id="district-quote-hint">Please don’t include student names, records, or payment details. See our <a href="/privacy.html">Privacy Policy</a>.</p>
+          <label class="quote-consent"><input name="consent" type="checkbox" value="yes" required> BandStand Media may contact me about this quote request.</label>
+          <button class="cta" type="submit">Request a quote</button>
+        </form>
+        <p role="status" id="district-quote-status"></p>
+      </div>
     </section>
   </main>
   <footer class="shell links">
