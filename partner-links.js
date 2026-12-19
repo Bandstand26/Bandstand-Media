@@ -13,7 +13,7 @@
     link.href = destination.href;
     const track = () => {
       // Text/plain is CORS-safelisted. Do not delay navigation for analytics.
-      fetch("https://wcagkqfohj.execute-api.us-east-2.amazonaws.com/affiliate-click", {
+      fetch("https://6pnfk4d1eb.execute-api.us-east-2.amazonaws.com/affiliate-click", {
         method:"POST", mode:"no-cors", credentials:"omit", keepalive:true,
         referrerPolicy:"strict-origin-when-cross-origin",
         headers:{"Content-Type":"text/plain"},
