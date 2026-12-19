@@ -49,7 +49,10 @@ expected=$(openssl dgst -sha256 -binary "$work/vendor-lambda.zip" | openssl base
 aws lambda get-function-configuration --function-name "$fn" --query '{Status:LastUpdateStatus,Sha:CodeSha256}' |
   jq -e --arg sha "$expected" '.Status=="Successful" and .Sha==$sha' >/dev/null
 base="https://$api.execute-api.us-east-2.amazonaws.com"
-# Validation-only test: no contact details and no writes.
+# Validation-only tests: no contact details and no writes.
+status=$(curl -sS --max-time 15 -o "$work/district-validation.json" -w '%{http_code}' -H 'Content-Type: application/json' -d '{"type":"district_quote_v1"}' "$base")
+[[ "$status" == 400 ]] && jq -e '.form=="district_quote_v1"' "$work/district-validation.json" >/dev/null
+echo "District quote backend verified (validation only, no request created)."
 status=$(curl -sS -o "$work/validation.json" -w '%{http_code}'   -H 'Content-Type: application/json' -d '{"type":"vendor_questionnaire_v1"}' "$base")
 [[ "$status" == 400 ]] && jq -e '.questionnaire=="vendor_questionnaire_v1"' "$work/validation.json" >/dev/null
 http=$(curl -sS -o /dev/null -w '%{http_code}' "$base/admin/vendor-leads?view=submissions")
