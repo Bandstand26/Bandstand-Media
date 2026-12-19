@@ -8,7 +8,16 @@
   const status = $("affiliate-status"), display = $("affiliate-output");
   const refresh = $("affiliate-refresh");
   const titles = {ecriture:"Écriture", podiumora:"Podiumora"};
+  const invite = $("affiliate-invite-dialog");
+  const inviteForm = $("affiliate-invite-form");
+  const inviteEmail = $("affiliate-invite-email");
+  const inviteReview = $("affiliate-invite-review");
+  const inviteSend = $("affiliate-invite-send");
+  const inviteEdit = $("affiliate-invite-edit");
+  const inviteCancel = $("affiliate-invite-cancel");
+  const inviteStatus = $("affiliate-invite-status");
   let request, authFailure, generation = 0, busy = false, ready = false;
+  let inviteCode = "", recipient = "", inviteSending = false, inviteSource = null;
   const node = (tag,text) => {
     const el = document.createElement(tag);
     if (text !== undefined) el.textContent = text;
@@ -55,6 +64,14 @@
         action(p.active ? "Pause tracking" : "Resume tracking", () => void save({
           action:"status", code:p.code, active:!p.active
         }, p.active ? "Tracking paused. The link still opens both sites." : "Tracking resumed.")));
+      if (p.active) {
+        if (p.inviteStatus === "submitted") item.append(node("small", "Invitation submitted"));
+        else if (p.inviteStatus === "sending") item.append(node("small", "Invitation pending confirmation. Check before retrying."));
+        else {
+          const button = action("Invite affiliate", () => openInvite(p, button));
+          item.append(button);
+        }
+      }
       cards.append(item);
     }
     selector.value = data.partners.some(p => p.code === selected) ? selected : "";
@@ -84,6 +101,113 @@
     refresh.disabled = state;
     for (const form of forms) for (const e of form.elements) e.disabled = state || !ready;
   }
+  function clearInvite() {
+    inviteCode = recipient = "";
+    inviteSending = false;
+    inviteSource = null;
+    inviteForm.reset();
+    inviteEmail.value = "";
+    $("affiliate-invite-partner").textContent = "";
+    $("affiliate-invite-recipient").textContent = "";
+    inviteStatus.textContent = "";
+    inviteForm.hidden = false;
+    inviteReview.hidden = true;
+    inviteSend.disabled = true;
+    inviteEdit.disabled = inviteCancel.disabled = false;
+    if (invite.open) invite.close();
+  }
+
+  function openInvite(partner, source) {
+    if (!request || !ready || busy || invite.open || !partner.active) return;
+    clearInvite();
+    inviteCode = partner.code;
+    inviteSource = source;
+    $("affiliate-invite-partner").textContent = partner.name;
+    invite.showModal();
+    inviteEmail.focus();
+  }
+
+  inviteForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!request || !invite.open || !inviteCode || inviteSending || !inviteForm.reportValidity()) return;
+    const email = inviteEmail.value.trim().toLowerCase();
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      inviteStatus.textContent = "Enter a valid email address.";
+      return;
+    }
+    recipient = email;
+    $("affiliate-invite-recipient").textContent = recipient;
+    inviteStatus.textContent = "";
+    inviteForm.hidden = true;
+    inviteReview.hidden = false;
+    inviteSend.disabled = false;
+    $("affiliate-invite-recipient").focus();
+  });
+
+  inviteEdit.addEventListener("click", () => {
+    if (inviteSending) return;
+    recipient = "";
+    $("affiliate-invite-recipient").textContent = "";
+    inviteStatus.textContent = "";
+    inviteSend.disabled = true;
+    inviteReview.hidden = true;
+    inviteForm.hidden = false;
+    inviteEmail.focus();
+  });
+
+  function cancelInvite() {
+    if (!inviteSending) clearInvite();
+  }
+  inviteCancel.addEventListener("click", cancelInvite);
+  invite.addEventListener("cancel", event => {
+    event.preventDefault();
+    cancelInvite();
+  });
+
+  inviteSend.addEventListener("click", async () => {
+    if (!request || !ready || !invite.open || inviteReview.hidden || !inviteCode || !recipient || busy || inviteSend.disabled) return;
+    const current = generation;
+    const email = recipient;
+    lock(true);
+    inviteSending = true;
+    inviteSend.disabled = inviteEdit.disabled = inviteCancel.disabled = true;
+    inviteStatus.textContent = "Sending invitation…";
+    try {
+      const result = await request("/admin/affiliates", {
+        method:"POST", body:JSON.stringify({action:"invite", code:inviteCode, email, ownerConfirmed:true})
+      });
+      if (current !== generation) return;
+      if (result?.invited !== true) throw Error("Invitation outcome not confirmed");
+      if (inviteSource) {
+        inviteSource.disabled = true;
+        inviteSource.textContent = "Invitation submitted";
+      }
+      clearInvite();
+      say("Invitation submitted for " + email + ". Delivery isn’t confirmed.");
+    } catch (error) {
+      if (current !== generation) return;
+      if ((error.http === 401 || error.http === 403) && authFailure?.(error)) return;
+      recipient = "";
+      if (error.http === 409) {
+        const conflicts = {
+          partner_inactive:"This partner is paused. Refresh Affiliates before proceeding.",
+          already_invited:"That email address is already linked to an invitation. No new invitation was sent.",
+          invite_already_started:"An invitation for this partner has already been submitted or is pending. Check before trying again."
+        };
+        inviteStatus.textContent = Object.hasOwn(conflicts, error.code) ? conflicts[error.code] :
+          "An invitation may already exist, or this partner may be paused. Check before trying again.";
+      } else if (error.http === 400) inviteStatus.textContent = "Check the email address and partner details before trying again.";
+      else inviteStatus.textContent = "We couldn’t confirm whether the invitation was sent. Check before trying again.";
+      inviteCancel.focus();
+    } finally {
+      if (current === generation) {
+        inviteSending = false;
+        inviteEdit.disabled = inviteCancel.disabled = false;
+        lock(false);
+      }
+    }
+  });
+
   function failure(error) {
     if (authFailure?.(error)) return;
     if (error.http === 409) say("Already recorded or changed. Refresh before trying again.");
@@ -133,6 +257,7 @@
   });
   function clear() {
     generation++; ready = false; request = authFailure = null;
+    clearInvite();
     status.textContent = ""; display.replaceChildren();
     selector.replaceChildren(new Option("Select a partner", ""));
     for (const form of forms) form.reset();

@@ -11,6 +11,8 @@
 [hidden]{display:none!important}.toolbar label{display:grid;gap:4px;min-width:0;color:#e6d2a7;font-size:.875rem}.lead h3{overflow-wrap:anywhere}.lead details{margin-top:.75rem}.lead summary{cursor:pointer;color:#f4d889;width:fit-content}.answers{display:grid;grid-template-columns:minmax(6rem,1fr) minmax(0,2fr);gap:.4rem 1rem;margin:.75rem 0 0}.answers dt{color:#e3c47d}.answers dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.lead strong{color:inherit}.lead .meta{overflow-wrap:anywhere}.btn:disabled{opacity:.45;cursor:not-allowed}#programWarning{color:#f6d99a}.toolbar{align-items:end}
 @media(max-width:530px){.answers{grid-template-columns:minmax(0,1fr);gap:.2rem}.answers dd{margin-bottom:.35rem}.toolbar label,.toolbar button{width:100%}}
 [aria-current="page"]{background:#d4af37!important;color:#090909!important}.workspace-nav{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}.workspace-nav button{min-height:44px}.affiliate-panel{width:min(100%,900px);margin:26px 0}.heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.affiliate-panel h2{font-size:clamp(28px,5vw,44px);margin:0}.affiliate-panel form,.affiliate-panel details,.affiliate-panel .crm-records li{display:grid;gap:10px;background:#111;border:1px solid #66512d;border-radius:10px;padding:clamp(12px,3vw,20px);min-width:0}.affiliate-panel form button,.affiliate-panel .crm-records button{justify-self:start;min-height:44px}.affiliate-panel label{font-weight:700;color:#efe0b9}.affiliate-panel :is(input:not([type="checkbox"]),select){width:100%;min-width:0;background:#181818;color:#fff;border:1px solid #8a7141;border-radius:6px;padding:11px;font:inherit}.affiliate-panel input[type="checkbox"]{accent-color:#e5c66e}.affiliate-panel details summary{cursor:pointer;color:#edd089;font-weight:700}.affiliate-panel details form{border:0;padding:16px 0 0}.affiliate-panel .crm-records{padding:0;display:grid;gap:10px}.affiliate-panel .crm-records li{overflow-wrap:anywhere}.affiliate-panel :focus-visible,.workspace-nav button:focus-visible{outline:3px solid #fff;outline-offset:3px}.affiliate-panel p{line-height:1.55}.affiliate-panel [role="status"]:empty{display:none}
+
+#affiliate-invite-dialog{width:min(540px,calc(100% - 32px));max-height:calc(100dvh - 32px);border:1px solid #8a7141;border-radius:12px;background:#15120d;color:#f5f2e9;padding:clamp(14px,4vw,28px);overflow-wrap:anywhere}#affiliate-invite-dialog::backdrop{background:#000b}#affiliate-invite-dialog h3{margin:0;font-size:1.4rem}#affiliate-invite-dialog form{margin-block:12px}#affiliate-invite-dialog .btn{min-height:44px}#affiliate-invite-dialog #affiliate-invite-cancel{margin-top:12px}.invite-actions{display:flex;flex-wrap:wrap;gap:9px}
 </style>
 </head>
 <body><main class="shell">
@@ -61,11 +63,30 @@
             <button class="btn" type="submit">Record sale</button>
           </form>
         </details>
+        <dialog id="affiliate-invite-dialog" aria-labelledby="affiliate-invite-title" aria-describedby="affiliate-invite-description">
+          <h3 id="affiliate-invite-title">Invite affiliate</h3>
+          <p>Partner: <strong id="affiliate-invite-partner"></strong></p>
+          <p id="affiliate-invite-description" class="muted">The invitation includes the BandStand Affiliate Dashboard sign-in link and a temporary password from Cognito. It does not include any customer data.</p>
+          <form id="affiliate-invite-form" autocomplete="off">
+            <label for="affiliate-invite-email">Affiliate email address</label>
+            <input id="affiliate-invite-email" type="email" autocomplete="off" maxlength="254" autofocus required>
+            <button class="btn" type="submit">Review invitation</button>
+          </form>
+          <div id="affiliate-invite-review" hidden>
+            <p>Send this invitation to <strong id="affiliate-invite-recipient" tabindex="-1"></strong>?</p>
+            <div class="invite-actions">
+              <button id="affiliate-invite-send" class="btn" type="button" disabled>Send invitation</button>
+              <button id="affiliate-invite-edit" class="btn alt" type="button">Edit email</button>
+            </div>
+          </div>
+          <p id="affiliate-invite-status" class="gold" role="status" aria-live="polite"></p>
+          <button id="affiliate-invite-cancel" class="btn alt" type="button">Cancel</button>
+        </dialog>
       </section>
 </main>
 <script src="./auth-config.js"></script>
 <script src="./inbox.js?v=20261209-questionnaire"></script>
-<script src="./affiliates.js?v=1"></script>
+<script src="./affiliates.js?v=2"></script>
 <script>
 (function(){
 "use strict";
@@ -120,7 +141,7 @@ function api(path,opts){
 if(!token)return Promise.reject(Object.assign(Error("Administrator sign-in required"),{http:401}));
 opts=Object.assign({},opts,{cache:"no-store",credentials:"omit"});
 opts.headers=Object.assign({},opts.headers||{},{Authorization:"Bearer "+token,"Content-Type":"application/json"});
-return fetch(API+path,opts).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok){const error=Error(d.message||"Request failed");error.http=r.status;throw error}return d})});
+return fetch(API+path,opts).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok){const error=Error(d?.message||"Request failed");error.http=r.status;error.code=d?.code;throw error}return d})});
 }
 var inbox=window.BandStandInbox.create(document, api);
 var affiliates=window.BandStandAffiliates;
