@@ -50,11 +50,15 @@ Resources:
           AFFILIATE_TABLE: !Ref AffiliateTable
           AFFILIATE_OWNER_SUB: !Ref OwnerSub
           AFFILIATE_CLIENT_ID: !Ref OwnerClientId
+          AFFILIATE_INVITE_POOL_ID: !Ref AffiliatePortalPool
       Policies:
         - Statement:
             - Effect: Allow
               Action: ['dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem']
               Resource: !GetAtt AffiliateTable.Arn
+            - Effect: Allow
+              Action: cognito-idp:AdminCreateUser
+              Resource: !GetAtt AffiliatePortalPool.Arn
   AffiliateIntegration:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
@@ -117,7 +121,17 @@ Resources:
     Properties:
       UserPoolName: bandstand-media-affiliate-portal
       DeletionProtection: ACTIVE
-      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+        InviteMessageTemplate:
+          EmailSubject: 'Your BandStand Media affiliate dashboard invitation'
+          EmailMessage: >-
+            You have been invited to the BandStand Media affiliate dashboard
+            for Écriture and Podiumora. Sign in at
+            https://bandstandmedia.org/affiliate-dashboard.html using {username}
+            and this temporary password: {####}. You will be asked to choose a
+            new password. If you were not expecting this invitation, you can
+            ignore this email.
       UsernameAttributes: [email]
       UsernameConfiguration: {CaseSensitive: false}
       AutoVerifiedAttributes: [email]
