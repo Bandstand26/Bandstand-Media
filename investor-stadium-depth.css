@@ -1,0 +1,120 @@
+/* Dimensional enhancement; all tour links and form remain ordinary HTML. */
+.hero {
+  --drift-x:0px;
+  --drift-y:0px;
+  --lift-x:0px;
+  --lift-y:0px;
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  background:#10151c;
+  border-block:0;
+  box-shadow:inset 0 -1px 0 #88632c;
+}
+.stadium-scene,.stadium-photo,.stadium-light,.stadium-rail {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.stadium-scene {z-index:-1;overflow:hidden}
+.stadium-photo {
+  inset:-3%;
+  background:var(--stadium) 56% 58% / cover no-repeat;
+  transform:translate3d(var(--drift-x),var(--drift-y),0);
+  transition:transform .25s ease-out;
+}
+.stadium-light {
+  background:
+    radial-gradient(ellipse at 57% 28%,#ffdfaa14 0%,transparent 28%),
+    linear-gradient(90deg,#03050bf8 0%,#05070de6 25%,#07091280 49%,#090a1212 73%),
+    linear-gradient(0deg,#06070ce6 0%,transparent 35%,transparent 77%,#0b0d18a3 100%);
+}
+.stadium-rail {
+  inset:auto -9% -25px -8%;
+  height:64px;
+  transform:skewX(-24deg) rotate(-2.5deg) translate3d(var(--lift-x),var(--lift-y),0);
+  transform-origin:25% 100%;
+  background:linear-gradient(180deg,#fff2cb 0,#8d672e 2px,#181412 4px,#322720 9px,#07080bf7 12px,#08090efa 100%);
+  box-shadow:0 -10px 28px #0a0a1070,0 -2px 14px #3a251c70;
+  transition:transform .25s ease-out;
+  opacity:.75;
+}
+.hero-inner {min-height:clamp(535px,76svh,775px);padding-bottom:92px;perspective:1100px}
+.pitch h1 {text-shadow:0 2px 0 #b4ac97,0 4px 0 #625946,0 9px 28px #060609;letter-spacing:-.054em}
+.pitch .button {
+  background:linear-gradient(180deg,#fff0bd 0%,#f8d886 18%,#ce9235 100%);
+  box-shadow:0 1px 0 #fff4ce inset,0 5px 0 #7f5019,0 13px 22px #0009;
+  will-change:auto;
+}
+.pitch .button:hover {filter:brightness(1.06)}
+.stop {
+  --lean:-8deg;
+  --pin:38px;
+  min-height:48px;
+  border-color:#e9bd67;
+  border-radius:11px;
+  background:linear-gradient(157deg,#3b2c1c 0%,#14151c 35%,#080a10 100%);
+  box-shadow:0 1px 0 #fff1b45c inset,0 5px 0 #725021,0 9px 0 #392616,0 16px 28px #040405cd;
+  transform:translate3d(var(--lift-x),var(--lift-y),14px) rotateX(8deg) rotateY(var(--lean));
+  transition:transform .25s ease-out,box-shadow .2s ease-out;
+  white-space:nowrap;
+}
+.stop span {
+  display:grid;
+  place-items:center;
+  min-width:27px;
+  aspect-ratio:1;
+  background:#090a10;
+  border:1px solid #b88a45;
+  border-radius:7px;
+  box-shadow:inset 0 2px 3px #000;
+}
+.stop::before,.stop::after {content:"";position:absolute;pointer-events:none;left:18px}
+.stop::before {
+  height:var(--pin);
+  width:2px;
+  top:calc(100% + 7px);
+  background:linear-gradient(#f8c87116,#ffcb72ed);
+  transform:rotate(17deg);
+  transform-origin:top left;
+}
+.stop::after {
+  width:11px;height:11px;border-radius:50%;
+  top:calc(100% + 4px + var(--pin));
+  left:calc(12px - var(--pin)*.3);
+  background:#fff0c6;
+  box-shadow:0 0 0 4px #ffb74655,0 0 18px 5px #ffb73f8f;
+}
+.stop:hover,.stop:focus-visible {
+  transform:translate3d(var(--lift-x),calc(var(--lift-y) - 4px),22px) rotateX(4deg) rotateY(0);
+  box-shadow:0 1px 0 #fff1b476 inset,0 7px 0 #725021,0 11px 0 #392616,0 21px 31px #040405da;
+}
+.audience{top:28%;left:54%;--pin:37px}
+.platform{bottom:22%;left:61%;--pin:54px;--lean:-12deg}
+.television{right:7%;top:19%;--lean:10deg;--pin:42px}
+.cards .card {
+  position:relative;
+  border-color:#53432d;
+  background:linear-gradient(152deg,#25221f 0%,#171820 27%,#0b0d13 100%);
+  box-shadow:0 1px 0 #f4c36a38 inset,0 6px 0 #090a10,0 19px 34px #04040873;
+}
+@media(max-width:1120px){
+  .hero-inner{display:block;min-height:0;padding-block:58px 59px}
+  .stadium-photo{background-position:65% 63%;transform:none}
+  .stadium-light{background:linear-gradient(90deg,#04050af2,#05060a70),linear-gradient(0deg,#080a10ee,transparent 55%)}
+  .field-nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+  .stop,.stop:hover,.stop:focus-visible{position:relative;inset:auto;transform:none;white-space:normal}
+  .stop::before,.stop::after{display:none}
+  .stadium-rail{height:46px}
+}
+@media(max-width:480px){
+  .hero-inner{padding-block:43px 52px}
+  .stadium-photo{background-position:63% 58%}
+  .pitch h1{text-shadow:0 2px 0 #8d7e66,0 8px 18px #000}
+  .field-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}
+  .stop{font-size:.85rem;gap:6px;padding:7px 8px;overflow-wrap:normal}
+}
+@media(prefers-reduced-motion:reduce){
+  .stadium-photo,.stadium-rail,.stop,.stop:hover,.stop:focus-visible{transition:none}
+  .stadium-photo{transform:none}
+}
