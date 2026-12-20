@@ -35,8 +35,24 @@
     <section class="card" id="platform"><p class="eyebrow">THE PRODUCT</p><h3>BandStand App</h3><p>The app is designed around a community feed for bands, directors, auxiliary teams, creators and fans. The product preview illustrates how people could share performances, discover new programs and interact around events.</p><a href="/#bandstand">Explore the app overview</a></section>
     <section class="card" id="bandstand-tv"><p class="eyebrow">THE MEDIA BUSINESS</p><h3>BandStand TV</h3><p>The TV concept extends the community with a home for live events, performances and original programming. Paid viewing, advertising and sponsorships are potential revenue sources for the plan, not reported revenue.</p><a href="/#tv">Explore the BandStand TV overview</a></section>
   </div>
-  <section class="contact" id="contact"><div><p class="eyebrow">BANDSTAND MEDIA CONTACT</p><h2>Request the investor overview</h2><p>Tell us your name, organization and what you’d like to know about BandStand Media. This page is a business overview, not an offer to invest.</p></div><a class="button" href="mailto:customerservice@bandstandapp.com?subject=BandStand%20Media%20overview%20request">Email BandStand Media</a></section>
+  <section class="contact overview-intake" id="contact" aria-labelledby="request-heading">
+    <div><p class="eyebrow">BANDSTAND MEDIA CONTACT</p><h2 id="request-heading">Request the investor overview</h2>
+    <p>Tell us who you are and what you’d like to know about BandStand Media. This page is a business overview, not an offer to invest.</p>
+    <p id="intake-privacy">We use these details to respond to your inquiry. Please leave out financial or account information. <a href="/privacy.html">Privacy policy</a>.</p>
+    <p>Prefer email? <a href="mailto:customerservice@bandstandapp.com?subject=BandStand%20Media%20overview%20request">Email BandStand Media</a>.</p></div>
+    <form class="overview-form" id="overview-form" action="https://brittineyrandolph.org/api/bandstand-investor-inquiry" method="post" aria-describedby="intake-privacy" hidden>
+      <label>Full name <input name="name" autocomplete="name" maxlength="100" required></label>
+      <label>Work email <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label>Organization (optional) <input name="organization" autocomplete="organization" maxlength="120"></label>
+      <label>Role (optional) <input name="role" autocomplete="organization-title" maxlength="100"></label>
+      <label class="overview-wide">What would you like to know? <textarea name="message" rows="4" maxlength="2500" required></textarea></label>
+      <div hidden aria-hidden="true"><label>Leave this blank <input name="website_confirm" maxlength="150" tabindex="-1" autocomplete="off"></label></div>
+      <button class="button" type="submit">Send request</button>
+      <p class="overview-wide" id="overview-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
 </div>
 </main>
 <footer><div class="frame top"><a href="/">BandStand Media</a><nav aria-label="Footer"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav></div></footer>
+<script src="/investor-inquiry.js" defer></script>
 </body></html>
