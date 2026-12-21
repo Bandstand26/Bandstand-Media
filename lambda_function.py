@@ -5,6 +5,7 @@ import re
 import time
 import uuid
 from decimal import Decimal
+from datetime import datetime, timezone
 
 import boto3
 from botocore.exceptions import ClientError
@@ -418,6 +419,14 @@ def save_signup(body, email):
         formSource=source, contactEmail=email, role=role,
         recordType="vendor_signup" if source in VENDOR_SOURCES else "newsletter_signup",
     )
+    if "newsletterConsent" in body or "newsletterConsentVersion" in body:
+        if (source != "homepage_signup" or body.get("newsletterConsent") is not True
+                or body.get("newsletterConsentVersion") != "bandstand-newsletter-v1"):
+            raise ValueError("Please agree to receive the BandStand Media newsletter.")
+        item["marketingConsent"] = {
+            "version": "bandstand-newsletter-v1",
+            "at": datetime.now(timezone.utc).isoformat(),
+        }
     key_suffix = hashlib.sha256(email.encode()).hexdigest()
     if source in VENDOR_SOURCES:
         # Distinguish a separate vendor inquiry even when the contact already joined the mailing list.
@@ -432,10 +441,37 @@ def save_signup(body, email):
             raise
         current = table.get_item(Key={"email": email}, ConsistentRead=True).get("Item", {})
         if current.get("recordType") == "newsletter_signup":
-            raise
+            record_newsletter_consent(item, email)
+            return
         # Never reclassify an older, ambiguous row. Record the newly identified form separately.
         item["email"] = f"signup#{source}#{key_suffix}"
-        table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+        try:
+            table.put_item(Item=item, ConditionExpression="attribute_not_exists(email)")
+        except ClientError as fallback_error:
+            if fallback_error.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                raise
+            record_newsletter_consent(item, email)
+
+
+def record_newsletter_consent(item, email):
+    # Never reactivate an opted-out row or change the original evidence on retry.
+    if "marketingConsent" not in item:
+        return
+    try:
+        table.update_item(
+            Key={"email": item["email"]},
+            ConditionExpression="recordType = :kind AND formSource = :source AND contactEmail = :email "
+                                "AND attribute_not_exists(marketingUnsubscribedAt) "
+                                "AND attribute_not_exists(marketingConsent)",
+            UpdateExpression="SET marketingConsent = :consent",
+            ExpressionAttributeValues={
+                ":kind": "newsletter_signup", ":source": "homepage_signup",
+                ":email": email, ":consent": item["marketingConsent"],
+            },
+        )
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
 
 
 def admin_vendor_records():
