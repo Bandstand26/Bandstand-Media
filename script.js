@@ -159,6 +159,11 @@ if (signupForm && formMessage) {
       return;
     }
 
+    if (!document.getElementById("newsletterConsent")?.checked) {
+      formMessage.textContent = "Please agree to receive the newsletter.";
+      return;
+    }
+
     submitButton.disabled = true;
     submitButton.textContent = "JOINING...";
     formMessage.textContent = "";
@@ -167,7 +172,7 @@ if (signupForm && formMessage) {
       const response = await fetch(SIGNUP_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, formSource: "homepage_signup", role: document.getElementById("signupRole")?.value || "" })
+        body: JSON.stringify({ email, formSource: "homepage_signup", role: document.getElementById("signupRole")?.value || "", newsletterConsent: true, newsletterConsentVersion: "bandstand-newsletter-v1" })
       });
 
       const data = await response.json();
